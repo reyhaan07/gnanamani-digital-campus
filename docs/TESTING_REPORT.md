@@ -1,0 +1,38 @@
+# Testing report – 15 Dec 2026
+
+All suites run in CI-equivalent conditions (Node 22, headless Chromium with software WebGL).
+
+| Suite | Command | Result |
+|---|---|---|
+| Type check | `npm run typecheck` | Pass |
+| Unit: enquiry validation & error mapping | `npm test` (tests/unit) | 8 / 8 pass |
+| Database: schema, RLS, functions on real Postgres (PGlite) with Supabase auth stubbed | `npm test` (tests/db) | 14 / 14 pass |
+| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback | `npm run test:e2e` | 9 / 9 pass (desktop + mobile) |
+| Production build | `npm run build` | Pass (29 routes) |
+
+## What the database tests prove
+- Anonymous visitors see only `published` rows; pending buildings and facilities stay hidden.
+- Anonymous visitors cannot read enquiries, audit logs, documents or role assignments, and cannot write content.
+- `submit_enquiry()` enforces consent, Indian mobile format, email format and request type; normalises `+91`/`0` prefixes; links duplicates (same phone or email within 30 days); rate-limits 5/hour per IP hash.
+- Admission admins can progress an enquiry but cannot move it backwards or edit submitted personal details.
+- Faculty, content editors and unassigned users cannot read enquiries.
+- Content editors can draft but not publish; the principal can publish and is stamped as verifier; changes are audit-logged.
+- Faculty profiles cannot be published without consent.
+- Improvement proposals follow PROPOSED → UNDER_REVIEW → APPROVED → IN_PROGRESS → COMPLETED; only `proposals.approve` holders approve.
+- `dashboard_summary()` returns only what each role may see; faculty are refused.
+- Only `users.manage` (Super Admin) can grant roles.
+
+## What the end-to-end tests prove
+- Home page shows sourced figures and renders unverified sections as "Awaiting approved text".
+- Department pages show programmes and labs, and show fees as pending rather than inventing them.
+- Placements table separates unique students placed from total offers.
+- The enquiry form validates on the client. Without a database it reports that enquiries are not connected and never fakes success.
+- `/admin` is guarded.
+- 3D campus loads (≈13–17 s on software rendering; a real GPU is much faster). It covers clicking a building to open its card, entering an illustrative interior and exiting, all six required views plus ground walk, the evening toggle, the guided tour, and the keyboard-accessible building list, with no page errors.
+- Without WebGL the viewer falls back to the poster and video.
+
+## Not yet tested (needs a live Supabase project)
+- Real sign-in, session refresh and server actions against Supabase Auth (the logic is covered at SQL level by the RLS tests).
+- CSV export with real data.
+- Storage uploads and document versioning UI (UI not built yet; SQL rules exist).
+- Performance on low-end Android phones and real GPUs; screen-reader audit (NVDA/TalkBack).

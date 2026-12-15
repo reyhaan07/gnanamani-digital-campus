@@ -1,0 +1,827 @@
+{
+ "sources": {
+  "web": "gct.org.in (official website)",
+  "nirf": "NIRF 2025 data file, gct.org.in/docs/NIRF_2025.pdf",
+  "aqar": "AQAR 2023-24, gct.org.in/docs/AQAR",
+  "claim": "gct.org.in – figure as stated by the college",
+  "dept": "gct.org.in department page"
+ },
+ "institutions": [
+  {
+   "code": "GCT",
+   "name": "Gnanamani College of Technology",
+   "established_year": 2006,
+   "affiliation": "Affiliated to Anna University, Chennai · Approved by AICTE · Autonomous",
+   "address": "NH-7, A.K. Samuthiram, Pachal PO, Namakkal – 637018, Tamil Nadu",
+   "campus_area_acres": 22,
+   "website": "https://www.gct.org.in",
+   "status": "published",
+   "source": "web"
+  },
+  {
+   "code": "GCE",
+   "name": "Gnanamani College of Engineering",
+   "established_year": null,
+   "affiliation": null,
+   "address": "NH-7, A.K. Samuthiram, Pachal PO, Namakkal, Tamil Nadu",
+   "campus_area_acres": null,
+   "website": null,
+   "status": "pending_verification",
+   "source": "web"
+  }
+ ],
+ "facts": [
+  {
+   "key": "established",
+   "label": "Established",
+   "value": "2006",
+   "group": "identity",
+   "source": "web"
+  },
+  {
+   "key": "students",
+   "label": "Students",
+   "value": "4,004",
+   "as_of": "2024-25 (UG 3,510 · PG 494)",
+   "group": "scale",
+   "source": "nirf"
+  },
+  {
+   "key": "teachers",
+   "label": "Full-time teachers",
+   "value": "316",
+   "as_of": "2023-24",
+   "group": "scale",
+   "source": "aqar"
+  },
+  {
+   "key": "campus_area",
+   "label": "Campus area (GCT)",
+   "value": "22 acres",
+   "group": "scale",
+   "source": "web"
+  },
+  {
+   "key": "classrooms",
+   "label": "Classrooms",
+   "value": "64",
+   "as_of": "2023-24",
+   "group": "infrastructure",
+   "source": "aqar"
+  },
+  {
+   "key": "ict_rooms",
+   "label": "ICT-enabled rooms",
+   "value": "48",
+   "as_of": "2023-24",
+   "group": "infrastructure",
+   "source": "aqar"
+  },
+  {
+   "key": "seminar_halls",
+   "label": "Seminar halls",
+   "value": "4",
+   "as_of": "2023-24",
+   "group": "infrastructure",
+   "source": "aqar"
+  },
+  {
+   "key": "computers",
+   "label": "Computers",
+   "value": "793",
+   "as_of": "2023-24",
+   "group": "infrastructure",
+   "source": "aqar"
+  },
+  {
+   "key": "bandwidth",
+   "label": "Internet",
+   "value": "100 Mbps · 125 Wi-Fi access points",
+   "as_of": "2023-24",
+   "group": "infrastructure",
+   "source": "aqar"
+  },
+  {
+   "key": "naac",
+   "label": "NAAC",
+   "value": "A grade (CGPA 3.05)",
+   "group": "quality",
+   "source": "aqar"
+  },
+  {
+   "key": "nba",
+   "label": "NBA accredited",
+   "value": "CSE · ECE · EEE · Mechanical",
+   "group": "quality",
+   "source": "aqar"
+  },
+  {
+   "key": "autonomous",
+   "label": "Autonomous status",
+   "value": "2023-24 to 2032-33",
+   "group": "quality",
+   "source": "aqar"
+  },
+  {
+   "key": "iic",
+   "label": "Institution's Innovation Council",
+   "value": "4-star rating",
+   "group": "quality",
+   "source": "aqar"
+  },
+  {
+   "key": "rnd_centres",
+   "label": "Anna University recognised R&D centres",
+   "value": "3",
+   "group": "research",
+   "source": "aqar"
+  },
+  {
+   "key": "coes",
+   "label": "Centres of Excellence",
+   "value": "Cyber security · Data science · EV & energy · Robotics",
+   "group": "research",
+   "source": "aqar"
+  },
+  {
+   "key": "mous",
+   "label": "Active MoUs",
+   "value": "44",
+   "as_of": "2023-24",
+   "group": "research",
+   "source": "aqar"
+  },
+  {
+   "key": "placed_claim",
+   "label": "Students placed (college figure)",
+   "value": "4,500+",
+   "group": "placement",
+   "source": "claim"
+  },
+  {
+   "key": "alumni_claim",
+   "label": "Alumni (college figure)",
+   "value": "6,200+",
+   "group": "placement",
+   "source": "claim"
+  }
+ ],
+ "departments": [
+  {
+   "slug": "cse",
+   "name": "Computer Science and Engineering",
+   "short": "CSE",
+   "faculty": 35,
+   "labs": 19,
+   "nba": true,
+   "programmes": [
+    [
+     "B.E.",
+     "Computer Science and Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Basic Computing",
+    "C Programming",
+    "Problem Solving and Python Programming",
+    "Data Structures",
+    "Database Management Systems",
+    "Object Oriented Programming",
+    "Data Science",
+    "Operating Systems",
+    "Computer Networks",
+    "Security",
+    "Mobile Application Development",
+    "Embedded Systems and IoT",
+    "Data Analytics",
+    "Cloud Computing",
+    "Project",
+    "Multi Media and Animation",
+    "Software Defined Networks",
+    "Object Oriented Software Engineering",
+    "Artificial Intelligence and Machine Learning"
+   ],
+   "extra": "Department library: 1,826 titles · 4,987 volumes · 102 e-journals"
+  },
+  {
+   "slug": "it",
+   "name": "Information Technology",
+   "short": "IT",
+   "faculty": 27,
+   "labs": 13,
+   "programmes": [
+    [
+     "B.Tech.",
+     "Information Technology",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Full Stack Web Development",
+    "Artificial Intelligence and Machine Learning",
+    "Internet of Things",
+    "Security"
+   ]
+  },
+  {
+   "slug": "ai-ds",
+   "name": "Artificial Intelligence and Data Science",
+   "short": "AI & DS",
+   "faculty": 21,
+   "labs": 12,
+   "programmes": [
+    [
+     "B.Tech.",
+     "Artificial Intelligence and Data Science",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Deep Learning",
+    "Data Science and Analytics",
+    "Advanced AI and Robotics",
+    "Business Intelligence"
+   ]
+  },
+  {
+   "slug": "ece",
+   "name": "Electronics and Communication Engineering",
+   "short": "ECE",
+   "faculty": 21,
+   "labs": 10,
+   "nba": true,
+   "programmes": [
+    [
+     "B.E.",
+     "Electronics and Communication Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "VLSI Design",
+    "Signal Processing",
+    "IoT Processor",
+    "Research and Development"
+   ]
+  },
+  {
+   "slug": "eee",
+   "name": "Electrical and Electronics Engineering",
+   "short": "EEE",
+   "faculty": 17,
+   "labs": 9,
+   "nba": true,
+   "programmes": [
+    [
+     "B.E.",
+     "Electrical and Electronics Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "High Voltage Engineering R&D",
+    "Power Electronics",
+    "Renewable Energy",
+    "Embedded Systems and Robotics (CoE)"
+   ]
+  },
+  {
+   "slug": "mech",
+   "name": "Mechanical Engineering",
+   "short": "Mech",
+   "faculty": 20,
+   "labs": 14,
+   "nba": true,
+   "programmes": [
+    [
+     "B.E.",
+     "Mechanical Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "CAD / CAM",
+    "Thermal Engineering I & II",
+    "Mechatronics",
+    "Metrology"
+   ],
+   "extra": "Anna University recognised R&D Centre; 11 curriculum labs, 3 special labs, 2 industry-supported labs"
+  },
+  {
+   "slug": "bme",
+   "name": "Biomedical Engineering",
+   "short": "BME",
+   "faculty": 22,
+   "labs": 13,
+   "programmes": [
+    [
+     "B.E.",
+     "Biomedical Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Biomedical Instrumentation",
+    "Medical Image Processing",
+    "Human Physiology",
+    "Diagnostic and Therapeutic"
+   ]
+  },
+  {
+   "slug": "biotech",
+   "name": "Biotechnology",
+   "short": "Biotech",
+   "faculty": 12,
+   "labs": 11,
+   "programmes": [
+    [
+     "B.Tech.",
+     "Biotechnology",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Genetic Engineering",
+    "Molecular Biology",
+    "Immunology",
+    "Bioprocess I & II"
+   ]
+  },
+  {
+   "slug": "chemical",
+   "name": "Chemical Engineering",
+   "short": "Chemical",
+   "faculty": null,
+   "labs": 9,
+   "programmes": [
+    [
+     "B.Tech.",
+     "Chemical Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Chemical Reaction Engineering",
+    "Process Control",
+    "Mass Transfer",
+    "Heat Transfer"
+   ]
+  },
+  {
+   "slug": "food-tech",
+   "name": "Food Technology",
+   "short": "Food Tech",
+   "faculty": 9,
+   "labs": 11,
+   "programmes": [
+    [
+     "B.Tech.",
+     "Food Technology",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Dairy Process Technology",
+    "Baking and Confectionery",
+    "Fruits and Vegetable Processing",
+    "Packaging Testing"
+   ]
+  },
+  {
+   "slug": "pharma-tech",
+   "name": "Pharmaceutical Technology",
+   "short": "Pharma Tech",
+   "faculty": 8,
+   "labs": 8,
+   "programmes": [
+    [
+     "B.Tech.",
+     "Pharmaceutical Technology",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Pharmacology",
+    "Dosage Forms",
+    "Pharmaceutical Analysis",
+    "Physical Pharmaceutics"
+   ]
+  },
+  {
+   "slug": "agri",
+   "name": "Agricultural Engineering",
+   "short": "Agri",
+   "faculty": 11,
+   "labs": 12,
+   "programmes": [
+    [
+     "B.E.",
+     "Agricultural Engineering",
+     "UG",
+     4
+    ]
+   ],
+   "lab_names": [
+    "Farm Machinery",
+    "Irrigation Field",
+    "GIS",
+    "Post Harvest Engineering"
+   ]
+  },
+  {
+   "slug": "mba",
+   "name": "Management Studies",
+   "short": "MBA",
+   "faculty": 12,
+   "labs": 1,
+   "programmes": [
+    [
+     "MBA",
+     "Master of Business Administration",
+     "PG",
+     2
+    ]
+   ],
+   "lab_names": [
+    "Data Analysis and Business Modeling"
+   ]
+  },
+  {
+   "slug": "mca",
+   "name": "Computer Applications",
+   "short": "MCA",
+   "faculty": 6,
+   "labs": 6,
+   "programmes": [
+    [
+     "MCA",
+     "Master of Computer Applications",
+     "PG",
+     2
+    ]
+   ],
+   "lab_names": [
+    "Full Stack Web Development",
+    "Machine Learning",
+    "Internet of Things",
+    "Python Programming"
+   ]
+  },
+  {
+   "slug": "sh",
+   "name": "Science and Humanities",
+   "short": "S&H",
+   "faculty": 50,
+   "labs": 4,
+   "programmes": [],
+   "lab_names": [
+    "Engineering Physics",
+    "Engineering Chemistry",
+    "Chemistry Research",
+    "Communication"
+   ]
+  }
+ ],
+ "placements": [
+  {
+   "year": "2023-24",
+   "level": "UG",
+   "graduated": 420,
+   "placed": 384,
+   "median": 2.0,
+   "source": "nirf"
+  },
+  {
+   "year": "2023-24",
+   "level": "PG",
+   "graduated": 105,
+   "placed": 31,
+   "median": 5.5,
+   "source": "nirf"
+  }
+ ],
+ "companies": [
+  "TCS",
+  "Hexaware",
+  "Tessolve",
+  "Delphi TVS",
+  "Suresoft"
+ ],
+ "accreditations": [
+  {
+   "body": "NAAC",
+   "scope": "Institution",
+   "grade": "A",
+   "score": "CGPA 3.05"
+  },
+  {
+   "body": "NBA",
+   "scope": "B.E. Computer Science and Engineering"
+  },
+  {
+   "body": "NBA",
+   "scope": "B.E. Electronics and Communication Engineering"
+  },
+  {
+   "body": "NBA",
+   "scope": "B.E. Electrical and Electronics Engineering"
+  },
+  {
+   "body": "NBA",
+   "scope": "B.E. Mechanical Engineering"
+  },
+  {
+   "body": "UGC",
+   "scope": "Autonomous status 2023-24 to 2032-33"
+  },
+  {
+   "body": "AICTE",
+   "scope": "Approval"
+  },
+  {
+   "body": "Anna University",
+   "scope": "Affiliation"
+  },
+  {
+   "body": "MoE IIC",
+   "scope": "Institution's Innovation Council",
+   "grade": "4-star"
+  }
+ ],
+ "buildings": [
+  {
+   "code": "main_building",
+   "name": "Main Building",
+   "type": "academic",
+   "floors": 4,
+   "status": "published"
+  },
+  {
+   "code": "eee_block",
+   "name": "EEE Block",
+   "type": "academic",
+   "floors": 4,
+   "status": "published",
+   "dept": "eee"
+  },
+  {
+   "code": "mech_block",
+   "name": "Mech Block",
+   "type": "academic",
+   "floors": 3,
+   "status": "published",
+   "dept": "mech"
+  },
+  {
+   "code": "civil_block",
+   "name": "Civil Block",
+   "type": "academic",
+   "floors": 4,
+   "status": "published"
+  },
+  {
+   "code": "ece_block",
+   "name": "ECE Block",
+   "type": "academic",
+   "floors": 4,
+   "status": "published",
+   "dept": "ece"
+  },
+  {
+   "code": "pg_block",
+   "name": "PG Block",
+   "type": "academic",
+   "floors": 4,
+   "status": "published"
+  },
+  {
+   "code": "central_library",
+   "name": "Central Library",
+   "type": "library",
+   "floors": 3,
+   "status": "published"
+  },
+  {
+   "code": "boys_hostel",
+   "name": "Boys' Hostels",
+   "type": "hostel",
+   "floors": 5,
+   "status": "published"
+  },
+  {
+   "code": "girls_hostel",
+   "name": "Girls' Hostel",
+   "type": "hostel",
+   "floors": 5,
+   "status": "published"
+  },
+  {
+   "code": "gce_main",
+   "name": "Gnanamani College of Engineering",
+   "type": "academic",
+   "floors": 4,
+   "status": "pending_verification"
+  },
+  {
+   "code": "frontage_block",
+   "name": "Academic block (NH-7 frontage)",
+   "type": "academic",
+   "floors": 3,
+   "status": "pending_verification"
+  }
+ ],
+ "facilities": [
+  {
+   "slug": "library",
+   "name": "Central Library",
+   "category": "Academic",
+   "description": "Central library with print collection, e-journals and e-books.",
+   "metrics": [
+    [
+     "Books",
+     "39,119"
+    ],
+    [
+     "E-journals",
+     "1,074 (135 national · 939 international)"
+    ],
+    [
+     "E-books",
+     "5,500"
+    ]
+   ],
+   "source": "aqar",
+   "building": "central_library"
+  },
+  {
+   "slug": "smart-classrooms",
+   "name": "Smart classrooms",
+   "category": "Academic",
+   "description": "Wi-Fi-enabled smart classrooms with interactive electronic boards; LCD projectors in all classrooms.",
+   "metrics": [
+    [
+     "Classrooms",
+     "64"
+    ],
+    [
+     "ICT-enabled rooms",
+     "48"
+    ]
+   ],
+   "source": "web"
+  },
+  {
+   "slug": "laboratories",
+   "name": "Laboratories",
+   "category": "Academic",
+   "description": "Department laboratories across engineering, technology and management programmes.",
+   "metrics": [
+    [
+     "Computers on campus",
+     "793"
+    ]
+   ],
+   "source": "aqar"
+  },
+  {
+   "slug": "seminar-halls",
+   "name": "Seminar halls",
+   "category": "Academic",
+   "description": "Seminar halls for lectures, workshops and symposiums.",
+   "metrics": [
+    [
+     "Seminar halls",
+     "4"
+    ]
+   ],
+   "source": "aqar"
+  },
+  {
+   "slug": "hostels",
+   "name": "Hostels",
+   "category": "Residential",
+   "description": "Separate hostels for men and women with South and North Indian mess.",
+   "metrics": [
+    [
+     "Boys' hostels",
+     "3 (200 rooms)"
+    ],
+    [
+     "Girls' hostel",
+     "1 (80 rooms)"
+    ]
+   ],
+   "source": "web"
+  },
+  {
+   "slug": "transport",
+   "name": "Transport",
+   "category": "Student services",
+   "description": "College buses connecting the campus with surrounding districts.",
+   "metrics": [
+    [
+     "Buses",
+     "40"
+    ],
+    [
+     "Districts served",
+     "Erode · Salem · Karur · Trichy · Namakkal"
+    ]
+   ],
+   "source": "web"
+  },
+  {
+   "slug": "sports",
+   "name": "Sports",
+   "category": "Student life",
+   "description": "Outdoor playground and cricket ground.",
+   "metrics": [
+    [
+     "Playground",
+     "37,577 m²"
+    ],
+    [
+     "Cricket ground",
+     "26,766 m²"
+    ]
+   ],
+   "source": "aqar"
+  },
+  {
+   "slug": "gymnasium",
+   "name": "Gymnasium",
+   "category": "Student life",
+   "description": "Indoor gymnasium.",
+   "metrics": [
+    [
+     "Area",
+     "≈265 m²"
+    ]
+   ],
+   "source": "aqar"
+  },
+  {
+   "slug": "medical",
+   "name": "Medical care",
+   "category": "Student services",
+   "description": "24-hour medical care on campus.",
+   "metrics": [],
+   "source": "web"
+  },
+  {
+   "slug": "campus-services",
+   "name": "Campus services",
+   "category": "Student services",
+   "description": "24×7 ATM, RO drinking water and sewage treatment plant.",
+   "metrics": [],
+   "source": "web"
+  },
+  {
+   "slug": "connectivity",
+   "name": "Campus Wi-Fi",
+   "category": "Student services",
+   "description": "Campus-wide internet access.",
+   "metrics": [
+    [
+     "Bandwidth",
+     "100 Mbps"
+    ],
+    [
+     "Wi-Fi access points",
+     "125"
+    ]
+   ],
+   "source": "aqar"
+  },
+  {
+   "slug": "canteen",
+   "name": "Canteen",
+   "category": "Student services",
+   "description": null,
+   "metrics": [],
+   "source": null,
+   "status": "pending_verification"
+  },
+  {
+   "slug": "auditorium",
+   "name": "Auditorium",
+   "category": "Academic",
+   "description": null,
+   "metrics": [],
+   "source": null,
+   "status": "pending_verification"
+  }
+ ]
+}

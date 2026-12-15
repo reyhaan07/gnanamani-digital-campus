@@ -1,0 +1,17 @@
+export type PublishStatus = 'draft' | 'pending_verification' | 'approved' | 'published' | 'archived';
+export type Fact = { key: string; label: string; value: string; as_of: string | null; group_name: string; source: string | null };
+export type Programme = { id: string; degree: string; name: string; level: 'UG' | 'PG' | 'PhD' | 'Diploma'; duration_years: number | null; intake: number | null; eligibility: string | null; annual_fee_inr: number | null; fee_approved: boolean };
+export type Lab = { name: string; description: string | null };
+export type Department = { id: string; slug: string; name: string; short_name: string | null; overview: string | null; vision: string | null; mission: string | null;
+  faculty_count: number | null; lab_count: number | null; nba_accredited: boolean; contact_email: string | null; contact_phone: string | null; source: string | null;
+  programmes: Programme[]; laboratories: Lab[] };
+export type Facility = { slug: string; name: string; category: string; description: string | null; capacity: number | null; timings: string | null;
+  metrics: { label: string; value: string }[]; publish_status: PublishStatus; source: string | null };
+export type PlacementStat = { academic_year: string; level: string; students_graduated: number | null; students_eligible: number | null; unique_students_placed: number | null;
+  total_offers: number | null; internships: number | null; higher_studies: number | null; highest_lpa: number | null; average_lpa: number | null; median_lpa: number | null; source: string | null };
+export type Institution = { code: string; name: string; established_year: number | null; affiliation: string | null; address: string | null; campus_area_acres: number | null;
+  website: string | null; vision: string | null; mission: string | null; principal_message: string | null; management_message: string | null };
+export type Accreditation = { body: string; scope: string | null; grade: string | null; score: string | null; source: string | null };
+export type Building = { code: string; name: string; building_type: string | null; floors: number | null; floors_verified: boolean; position_verified: boolean; accessibility: string | null;
+  departments: { slug: string; name: string; verified: boolean }[]; facilities: { slug: string; name: string }[]; publish_status: PublishStatus };
+export type DataMode = 'database' | 'bundled';
