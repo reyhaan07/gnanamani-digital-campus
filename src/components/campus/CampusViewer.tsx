@@ -73,8 +73,10 @@ export default function CampusViewer({ buildings, departments }: Props) {
       <div ref={host} className="absolute inset-0" />
 
       {status === 'loading' && (
-        <div className="absolute inset-0 grid place-items-center bg-navy-950/90" role="status" aria-live="polite">
-          <div className="w-72 text-center">
+        <div className="absolute inset-0 grid place-items-center" role="status" aria-live="polite">
+          <img src="/media/photos/main-block-aerial.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-navy-950/60 backdrop-blur-[2px]" />
+          <div className="relative w-72 text-center">
             <p className="font-display font-bold">Building the 3D campus…</p>
             <div className="mt-3 h-1.5 overflow-hidden rounded bg-white/15"><div className="h-full bg-gold-500 transition-all" style={{ width: `${Math.round(progress[0] * 100)}%` }} /></div>
             <p className="mt-2 text-xs text-slate-300">{progress[1]}</p>

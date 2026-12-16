@@ -53,3 +53,15 @@ test('3D campus falls back to the video when WebGL is unavailable', async ({ bro
   await expect(page.getByRole('link', { name: 'Watch the video tour' })).toBeVisible();
   await ctx.close();
 });
+
+test('3D campus does no rendering work while the view is still', async ({ page }) => {
+  await page.goto('/campus-tour?quality=low');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 240_000 });
+  await page.waitForTimeout(2000);
+  const a = await page.evaluate(() => (window as any).__campus.stats());
+  await page.waitForTimeout(3000);
+  const b = await page.evaluate(() => (window as any).__campus.stats());
+  expect(b.frames - a.frames).toBe(0);           // render-on-demand: idle costs nothing
+  expect(a.calls).toBeLessThan(400);              // static meshes merged
+  expect(a.triangles).toBeLessThan(700_000);
+});

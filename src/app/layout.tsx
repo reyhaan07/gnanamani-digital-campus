@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: 'Autonomous engineering and technology college in Namakkal, Tamil Nadu. NAAC A grade, NBA-accredited programmes, explore the campus in 3D and enquire for admission.',
   openGraph: { type: 'website', siteName: 'Gnanamani College of Technology', images: ['/media/hero-poster.jpg'] },
 };
-export const viewport: Viewport = { themeColor: '#0b2148' };
+export const viewport: Viewport = { themeColor: '#0b2a5b' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const ld = { '@context': 'https://schema.org', '@type': 'CollegeOrUniversity', name: 'Gnanamani College of Technology', foundingDate: '2006',
@@ -16,9 +16,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Runs before first paint: applies the saved colour theme (default Midnight Magenta), enables reveal animations, skips the intro for returning/reduced-motion visitors,
+        {/* Runs before first paint: applies the saved colour theme (default Translucent Blue), enables reveal animations, skips the intro for returning/reduced-motion visitors,
             and turns on SVG refraction for liquid glass only in Chromium (Safari/Firefox ignore url() backdrop filters). */}
-        <script dangerouslySetInnerHTML={{ __html: `(function(){var d=document.documentElement;d.classList.add('js');try{var th=localStorage.getItem('gct-theme');d.dataset.theme=/^(midnight|graphite|mint|classic)$/.test(th||'')?th:'midnight';}catch(e){d.dataset.theme='midnight';}try{var u=navigator.userAgent;if(/Chrome\\//.test(u)&&!/Firefox|FxiOS/.test(u))d.classList.add('lg-svg');if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('gct-intro')||/[?&]nointro/.test(location.search)||location.pathname!=='/')d.dataset.intro='skip';}catch(e){}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){var d=document.documentElement;d.classList.add('js');try{var th=localStorage.getItem('gct-theme');d.dataset.theme=/^(blue|graphite|mint|classic)$/.test(th||'')?th:'blue';}catch(e){d.dataset.theme='blue';}try{var u=navigator.userAgent;if(/Chrome\\//.test(u)&&!/Firefox|FxiOS/.test(u))d.classList.add('lg-svg');if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('gct-intro')||/[?&]nointro/.test(location.search)||location.pathname!=='/')d.dataset.intro='skip';}catch(e){}})();` }} />
       </head>
       <body>
         <svg aria-hidden width="0" height="0" style={{ position: 'absolute' }}>

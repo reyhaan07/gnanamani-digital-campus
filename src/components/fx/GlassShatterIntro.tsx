@@ -34,10 +34,10 @@ export default function GlassShatterIntro({ title, subtitle }: { title: string; 
       o.textAlign = 'center'; o.textBaseline = 'middle';
       o.fillStyle = rgbStr(ACC); const tile = 92 * s * 1.4;
       o.beginPath(); o.roundRect(W / 2 - tile / 2, H * 0.42 - tile - 28 * s, tile, tile, 18 * s); o.fill();
-      o.fillStyle = rgbStr(ONACC); o.font = `800 ${tile * 0.62}px Montserrat, sans-serif`; o.fillText('G', W / 2, H * 0.42 - tile / 2 - 26 * s);
-      o.fillStyle = rgbStr(LIGHT); o.font = `800 ${Math.max(30, 74 * s * 1.3)}px Montserrat, sans-serif`;
+      o.fillStyle = rgbStr(ONACC); o.font = `600 ${tile * 0.62}px "IBM Plex Sans", sans-serif`; o.fillText('G', W / 2, H * 0.42 - tile / 2 - 26 * s);
+      o.fillStyle = rgbStr(LIGHT); o.font = `600 ${Math.max(30, 74 * s * 1.3)}px "IBM Plex Sans", sans-serif`;
       o.fillText(title, W / 2, H * 0.42 + 40 * s);
-      o.fillStyle = rgbStr(ACC); o.font = `600 ${Math.max(12, 17 * s * 1.3)}px Inter, sans-serif`;
+      o.fillStyle = rgbStr(ACC); o.font = `500 ${Math.max(12, 17 * s * 1.3)}px "IBM Plex Sans", sans-serif`;
       o.fillText(subtitle.toUpperCase().split('').join(' '), W / 2, H * 0.42 + 110 * s);
     };
 

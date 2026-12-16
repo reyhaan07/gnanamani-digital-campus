@@ -23,7 +23,7 @@ void main(){
   float dif = clamp(dot(n,L),0.0,1.0);
   float spec = pow(clamp(dot(reflect(-L,n), vec3(0.0,0.0,1.0)),0.0,1.0), 14.0);
   vec3 base = mix(uA, uB, smoothstep(-1.6, 1.6, c));
-  vec3 col = base*(0.22+1.0*dif) + mix(uC, uL, 0.3)*spec*0.8;
+  vec3 col = base*(0.3+0.8*dif) + mix(uC, uL, 0.45)*spec*0.28;
   col = mix(col, uA, smoothstep(0.6, 1.4, length(uv - vec2(uRes.x/uRes.y*0.5, 0.5))) * 0.5);
   gl_FragColor = vec4(col, 1.0);
 }`;

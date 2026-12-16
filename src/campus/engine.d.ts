@@ -14,6 +14,8 @@ export type CampusApi = {
   exitInterior(): void;
   walkKey(k: 'f' | 'b' | 'l' | 'r' | 'run', on: boolean): void;
   getMode(): string;
+  setCamera(px: number, py: number, pz: number, tx: number, ty: number, tz: number): void;
+  stats(): Record<string, unknown>;
   pickAt(x: number, y: number): string | null;
   project(code: string): { x: number; y: number; visible: boolean };
   dispose(): void;

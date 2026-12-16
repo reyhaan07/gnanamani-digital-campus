@@ -39,7 +39,7 @@ test('reduced motion shows all content without animations', async ({ browser }) 
 
 test('colour themes switch, recolour the site and persist', async ({ page }) => {
   await page.goto('/?nointro');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'blue');
   const accent = () => page.evaluate(() => getComputedStyle(document.querySelector('a[href="/admissions#enquire"]')!).backgroundColor);
   const before = await accent();
   await page.getByRole('button', { name: /Theme/ }).first().click();
@@ -48,9 +48,9 @@ test('colour themes switch, recolour the site and persist', async ({ page }) => 
   expect(await accent()).not.toBe(before);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'mint');
-  for (const t of ['Graphite Red', 'Classic', 'Midnight Magenta']) {
+  for (const t of ['Graphite Red', 'Classic', 'Translucent Blue']) {
     await page.getByRole('button', { name: /Theme/ }).first().click();
     await page.getByRole('radio', { name: new RegExp(t) }).click();
   }
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'blue');
 });

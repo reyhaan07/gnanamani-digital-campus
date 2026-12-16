@@ -7,7 +7,7 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 | Type check | `npm run typecheck` | Pass |
 | Unit: enquiry validation & error mapping | `npm test` (tests/unit) | 8 / 8 pass |
 | Database: schema, RLS, functions on real Postgres (PGlite) with Supabase auth stubbed | `npm test` (tests/db) | 14 / 14 pass |
-| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 13 / 13 pass (desktop + mobile) |
+| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 14 / 14 pass (desktop + mobile) |
 | Production build | `npm run build` | Pass (29 routes) |
 
 ## What the database tests prove
@@ -43,3 +43,13 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 - With `prefers-reduced-motion: reduce` there's no intro and all reveal content is fully visible.
 - Visual check on desktop and mobile screenshots of every effect. WebGL effects (silk, ripple) were checked on software rendering; real GPUs are smoother.
 - Colour themes: switching recolours the site, persists across reloads; header fits from 360 px to 1440 px without overflow; sunset text picks the higher-contrast ink per theme.
+
+## 3D performance (16 Dec 2026, software renderer, 1280×720)
+| Metric | Before | After |
+|---|---|---|
+| Draw calls per frame | 1,378 (+ shadow pass every frame) | ~215 (shadow baked once) |
+| Triangles per frame (high) | 1.40 M | 0.60 M |
+| Frames rendered while the view is still | continuous (60/s target, with AO + bloom) | 0 |
+| Page frame rate while idle on the 3D page | ~1 fps (software) | 60 fps |
+| Environment step at load | 220–330 ms (HDRI download + decode) | ~50 ms (generated) |
+| Full 3D e2e test duration | 3.1 min | 53 s |

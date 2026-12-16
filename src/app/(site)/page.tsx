@@ -9,7 +9,7 @@ import SunsetScroll from '@/components/fx/SunsetScroll';
 import Silk from '@/components/fx/Silk';
 import PondRipple from '@/components/fx/PondRipple';
 
-const TRAIL = Array.from({ length: 8 }, (_, i) => `/media/trail/r${i + 1}.jpg`);
+const TRAIL = ['central-bay', 'right-tower', 'front-lawn', 'rooftop-pavilion', 'left-tower', 'lattice-tower'].map(k => `/media/photos/trail-${k}.jpg`);
 
 export const revalidate = 600;
 
@@ -23,10 +23,13 @@ export default async function Home() {
       <GlassShatterIntro title="GNANAMANI" subtitle="College of Technology · Namakkal" />
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-navy-950 text-white">
-        <video className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60" autoPlay muted loop playsInline preload="metadata" poster="/media/hero-poster.jpg" aria-hidden>
-          <source src="/media/hero-aerial.mp4" type="video/mp4" />
-        </video>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950 via-navy-950/40 to-navy-950/20" />
+        <picture>
+          <source srcSet="/media/photos/main-block-aerial.webp" type="image/webp" />
+          <img src="/media/photos/main-block-aerial.jpg" alt="Aerial photograph of the Main Block, Gnanamani College of Technology" fetchPriority="high"
+            className="hero-kenburns absolute inset-0 -z-20 h-full w-full object-cover" />
+        </picture>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/85 via-navy-950/45 to-navy-950/5" />
+        <p className="absolute bottom-3 right-4 z-10 text-[11px] text-white/80">Photo: Main Block, aerial view</p>
         <div className="mx-auto max-w-6xl px-5 pb-20 pt-28 sm:pt-40">
           <div data-reveal className="liquid-glass max-w-3xl rounded-3xl p-6 sm:p-9">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-400">Namakkal · Tamil Nadu · Since {inst.established_year}</p>
@@ -99,7 +102,7 @@ export default async function Home() {
         <div className="pointer-events-none relative z-10 mx-auto max-w-6xl px-5 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-700">Photo trail</p>
           <p className="mx-auto mt-3 max-w-4xl font-display text-4xl font-extrabold leading-tight text-navy-900 sm:text-6xl">Move across this panel to wander the campus</p>
-          <p className="mt-4 text-sm text-slate-600">Drag a finger on mobile. Images are renders of the approximate 3D campus model, not photographs.</p>
+          <p className="mt-4 text-sm text-slate-600">Drag a finger on mobile. Photos: Main Block and surroundings, Gnanamani College of Technology.</p>
         </div>
       </PhotoTrail>
 
@@ -144,7 +147,7 @@ export default async function Home() {
         </div>
       </Section>
 
-      <PondRipple src="/media/still-40.jpg" className="py-24 text-white sm:py-32">
+      <PondRipple src="/media/photos/main-block-aerial.jpg" className="py-24 text-white sm:py-32">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/85 via-navy-950/45 to-transparent" />
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5">
           <div data-reveal className="liquid-glass liquid-glass--navy max-w-xl rounded-3xl p-7">
@@ -153,7 +156,7 @@ export default async function Home() {
             <p className="mt-2 text-slate-200">Fly around, click any building and step inside classrooms, labs, the library and hostels.</p>
             <div className="mt-6 flex flex-wrap gap-3"><Link href="/campus-tour" className={btn.primary}>Start 3D tour</Link><Link href="/admissions#enquire" className={`${btn.ghost} liquid-glass`}>Enquire now</Link></div>
           </div>
-          <p className="text-[11px] text-cream-50/80">Background: render of the approximate 3D campus model</p>
+          <p className="text-[11px] text-cream-50/80">Background photo: Main Block, aerial view</p>
         </div>
       </PondRipple>
 

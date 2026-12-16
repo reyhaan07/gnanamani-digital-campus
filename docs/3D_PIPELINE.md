@@ -13,3 +13,10 @@
 
 ## Replacing approximate geometry
 Each building is created through `addBuilding(id, …)` in `engine.js`, keyed by the same `id` as the `buildings` table. When surveyed data arrives, update position/size/floors there (or swap in a GLB per building via `campus_3d_assets`) without touching the viewer UI.
+
+## Runtime model (Dec 2026)
+- Static scene, render-on-demand: frames are drawn only when the camera or state changes; a resting view triggers one refined frame with N8AO ambient occlusion (high quality only).
+- Sun shadow map is rendered once (`renderer.shadowMap.autoUpdate = false`) and refreshed only on day/evening switch or entering/leaving an interior.
+- Static meshes are merged per material inside each building group (picking still works) and globally for scenery.
+- Interiors are constructed on first entry.
+- Main Block geometry follows the aerial photograph supplied by the college; other blocks are still approximate until photographs or plans arrive.

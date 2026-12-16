@@ -6,15 +6,15 @@
  * Every other shade on the site is a color-mix of these, so switching a theme recolours everything.
  * The CSS for each theme lives in globals.css under [data-theme="…"].
  */
-export type ThemeId = 'midnight' | 'graphite' | 'mint' | 'classic';
+export type ThemeId = 'blue' | 'graphite' | 'mint' | 'classic';
 
 export const THEMES: { id: ThemeId; name: string; colours: { name: string; hex: string }[] }[] = [
-  { id: 'midnight', name: 'Midnight Magenta', colours: [{ name: 'Midnight blue', hex: '#191970' }, { name: 'Black', hex: '#000000' }, { name: 'Hot magenta', hex: '#ff1dce' }] },
+  { id: 'blue', name: 'Translucent Blue', colours: [{ name: 'Deep sapphire', hex: '#0b2a5b' }, { name: 'Azure', hex: '#2f7cf6' }, { name: 'Ice blue', hex: '#e9f1fd' }] },
   { id: 'graphite', name: 'Graphite Red', colours: [{ name: 'Light gray', hex: '#d3d3d3' }, { name: 'Charcoal', hex: '#36454f' }, { name: 'Hidden red', hex: '#c1121f' }] },
   { id: 'mint', name: 'Mint Violet', colours: [{ name: 'Mint', hex: '#98ff98' }, { name: 'Black', hex: '#000000' }, { name: 'Electric violet', hex: '#8f00ff' }] },
   { id: 'classic', name: 'Classic', colours: [{ name: 'Navy', hex: '#0b2148' }, { name: 'Gold', hex: '#e0aa3e' }, { name: 'Cream', hex: '#fbf8f1' }] },
 ];
-export const DEFAULT_THEME: ThemeId = 'midnight';
+export const DEFAULT_THEME: ThemeId = 'blue';
 export const THEME_KEY = 'gct-theme';
 
 export function currentTheme(): ThemeId {
