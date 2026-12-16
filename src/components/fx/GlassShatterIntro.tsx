@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { themeRGB, rgbStr } from '@/lib/themes';
 
 type Shard = { pts: [number, number][]; cx: number; cy: number; bx: number; by: number; bw: number; bh: number; vx: number; vy: number; va: number; delay: number };
 
@@ -24,19 +25,19 @@ export default function GlassShatterIntro({ title, subtitle }: { title: string; 
 
     const off = document.createElement('canvas'); off.width = cv.width; off.height = cv.height;
     const o = off.getContext('2d')!; o.scale(dpr, dpr);
-    const css = (v: string) => getComputedStyle(d).getPropertyValue(v).trim();
+    const DARK = themeRGB('--color-navy-800'), DEEP = themeRGB('--color-navy-950'), ACC = themeRGB('--c-gold'), LIGHT = themeRGB('--c-cream'), ONACC = themeRGB('--c-on-accent');
     const paintSplash = () => {
       const g = o.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.7);
-      g.addColorStop(0, css('--color-navy-800') || '#1d3460'); g.addColorStop(0.7, css('--color-navy-950') || '#061633');
+      g.addColorStop(0, rgbStr(DARK)); g.addColorStop(0.7, rgbStr(DEEP));
       o.fillStyle = g; o.fillRect(0, 0, W, H);
       const s = Math.min(W, H) / 900;
       o.textAlign = 'center'; o.textBaseline = 'middle';
-      o.fillStyle = '#e0aa3e'; const tile = 92 * s * 1.4;
+      o.fillStyle = rgbStr(ACC); const tile = 92 * s * 1.4;
       o.beginPath(); o.roundRect(W / 2 - tile / 2, H * 0.42 - tile - 28 * s, tile, tile, 18 * s); o.fill();
-      o.fillStyle = '#0b2148'; o.font = `800 ${tile * 0.62}px Montserrat, sans-serif`; o.fillText('G', W / 2, H * 0.42 - tile / 2 - 26 * s);
-      o.fillStyle = '#fbf8f1'; o.font = `800 ${Math.max(30, 74 * s * 1.3)}px Montserrat, sans-serif`;
+      o.fillStyle = rgbStr(ONACC); o.font = `800 ${tile * 0.62}px Montserrat, sans-serif`; o.fillText('G', W / 2, H * 0.42 - tile / 2 - 26 * s);
+      o.fillStyle = rgbStr(LIGHT); o.font = `800 ${Math.max(30, 74 * s * 1.3)}px Montserrat, sans-serif`;
       o.fillText(title, W / 2, H * 0.42 + 40 * s);
-      o.fillStyle = '#e0aa3e'; o.font = `600 ${Math.max(12, 17 * s * 1.3)}px Inter, sans-serif`;
+      o.fillStyle = rgbStr(ACC); o.font = `600 ${Math.max(12, 17 * s * 1.3)}px Inter, sans-serif`;
       o.fillText(subtitle.toUpperCase().split('').join(' '), W / 2, H * 0.42 + 110 * s);
     };
 
@@ -67,8 +68,8 @@ export default function GlassShatterIntro({ title, subtitle }: { title: string; 
     }
 
     const crack = (k: number) => { // crack lines grow out from the impact point
-      ctx.save(); ctx.scale(dpr, dpr); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(251,248,241,0.75)';
-      ctx.shadowColor = '#e0aa3e'; ctx.shadowBlur = 6; ctx.beginPath();
+      ctx.save(); ctx.scale(dpr, dpr); ctx.lineWidth = 1.2; ctx.strokeStyle = rgbStr(LIGHT, 0.75);
+      ctx.shadowColor = rgbStr(ACC); ctx.shadowBlur = 6; ctx.beginPath();
       const reach = radii.length * k;
       for (let j = 0; j < spokes; j++) { ctx.moveTo(...P); for (let r = 1; r < Math.min(radii.length, reach); r++) ctx.lineTo(...ring[r][j]); }
       for (let r = 1; r < Math.min(radii.length - 2, reach - 1); r++) { ctx.moveTo(...ring[r][0]); for (let j = 1; j <= spokes; j++) ctx.lineTo(...ring[r][j % spokes]); }
@@ -105,7 +106,7 @@ export default function GlassShatterIntro({ title, subtitle }: { title: string; 
           ctx.save(); ctx.clip();
           ctx.drawImage(off, s.bx * dpr, s.by * dpr, s.bw * dpr, s.bh * dpr, s.bx, s.by, s.bw, s.bh);
           ctx.restore();
-          ctx.lineWidth = 1; ctx.strokeStyle = `rgba(251,248,241,${0.55 * fade})`; ctx.stroke();
+          ctx.lineWidth = 1; ctx.strokeStyle = rgbStr(LIGHT, 0.55 * fade); ctx.stroke();
         }
         ctx.globalAlpha = 1;
         if (alive) raf = requestAnimationFrame(frame); else setGone(true);
@@ -120,7 +121,7 @@ export default function GlassShatterIntro({ title, subtitle }: { title: string; 
   return (<>
     <div id="intro" aria-hidden>
       <div className="text-center">
-        <span className="mx-auto grid h-24 w-24 place-items-center rounded-2xl bg-gold-500 font-display text-5xl font-extrabold text-navy-900">G</span>
+        <span className="mx-auto grid h-24 w-24 place-items-center rounded-2xl bg-gold-500 font-display text-5xl font-extrabold">G</span>
         <p className="mt-6 font-display text-4xl font-extrabold tracking-wide text-cream-50 sm:text-6xl">{title}</p>
         <p className="mt-3 text-xs font-semibold uppercase tracking-[0.35em] text-gold-500 sm:text-sm">{subtitle}</p>
       </div>

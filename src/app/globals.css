@@ -6,25 +6,33 @@
 @import "@fontsource/montserrat/800.css";
 
 /* ------------------------------------------------------------------
-   Three-colour system: NAVY #0b2148 · GOLD #e0aa3e · CREAM #fbf8f1.
-   Every other colour on the site is a mix of these three, including
-   Tailwind's slate/amber/red/emerald/white/black, which are remapped
-   below, so stray utility classes cannot introduce a fourth colour.
+   Three-colour themes. Each theme sets three roles on <html data-theme>:
+     --c-navy  dark  (headings, dark sections)   --c-deep its deepest shade
+     --c-gold  accent                             --c-on-accent text on accent
+     --c-cream light (page background)            --c-cream2 alternate section tint
+   Utility names (navy/gold/cream) are historical: they mean dark/accent/light.
+   Every other colour on the site is a mix of the three, including Tailwind's
+   slate/amber/red/emerald/white/black, which are remapped below, so stray
+   utility classes cannot introduce a fourth colour.
    ------------------------------------------------------------------ */
 @theme static {
   --c-navy: #0b2148;
+  --c-deep: color-mix(in oklab, #0b2148 82%, #000);
   --c-gold: #e0aa3e;
+  --c-gold-soft: color-mix(in oklab, var(--c-gold) 72%, var(--c-cream));
+  --c-on-accent: var(--c-deep);
   --c-cream: #fbf8f1;
+  --c-cream2: color-mix(in oklab, #e0aa3e 9%, #fbf8f1);
 
-  --color-navy-950: color-mix(in oklab, var(--c-navy) 82%, #000);
+  --color-navy-950: var(--c-deep);
   --color-navy-900: var(--c-navy);
   --color-navy-800: color-mix(in oklab, var(--c-navy) 88%, var(--c-cream));
   --color-navy-700: color-mix(in oklab, var(--c-navy) 76%, var(--c-cream));
   --color-gold-500: var(--c-gold);
-  --color-gold-400: color-mix(in oklab, var(--c-gold) 72%, var(--c-cream));
+  --color-gold-400: var(--c-gold-soft);
   --color-gold-700: color-mix(in oklab, var(--c-gold) 62%, var(--c-navy));
   --color-cream-50: var(--c-cream);
-  --color-cream-100: color-mix(in oklab, var(--c-gold) 9%, var(--c-cream));
+  --color-cream-100: var(--c-cream2);
 
   --color-white: color-mix(in oklab, var(--c-cream) 55%, #fff);
   --color-black: var(--color-navy-950);
@@ -65,6 +73,26 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Midnight Magenta: midnight blue · black · hot magenta (light role = a faint midnight-blue tint) */
+:root[data-theme="midnight"] {
+  --c-navy: #191970; --c-deep: #000000; --c-gold: #ff1dce; --c-on-accent: #000000;
+  --c-cream: color-mix(in oklab, #191970 4%, #fff); --c-cream2: color-mix(in oklab, #ff1dce 7%, color-mix(in oklab, #191970 6%, #fff));
+}
+/* Graphite Red: light gray · charcoal · hidden (deep crimson) red */
+:root[data-theme="graphite"] {
+  --c-navy: #36454f; --c-deep: color-mix(in oklab, #36454f 55%, #000); --c-gold: #c1121f; --c-gold-soft: color-mix(in oklab, #c1121f 52%, #fff); --c-on-accent: #f1f1f1;
+  --c-cream: color-mix(in oklab, #d3d3d3 45%, #fff); --c-cream2: #d3d3d3;
+}
+/* Mint Violet: mint · black · electric violet */
+:root[data-theme="mint"] {
+  --c-navy: #0d0d0d; --c-deep: #000000; --c-gold: #8f00ff; --c-on-accent: color-mix(in oklab, #98ff98 18%, #fff);
+  --c-cream: color-mix(in oklab, #98ff98 16%, #fff); --c-cream2: color-mix(in oklab, #98ff98 38%, #fff);
+}
+/* accent-filled buttons and badges always get the theme's readable text colour */
+:root[data-theme] .bg-gold-500 { color: var(--c-on-accent); }
+:root[data-theme] .bg-gold-500 .text-navy-900 { color: var(--c-on-accent); }
+html { transition: background-color .4s ease; }
 
 @layer base {
   html { scroll-behavior: smooth; }

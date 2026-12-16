@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { themeRGB, rgb01, onThemeChange } from '@/lib/themes';
 
 const FRAG = `
 precision mediump float;
-uniform vec2 uRes; uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC;
+uniform vec2 uRes; uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uL;
 // layered sine folds -> height field; lighting from its slope gives the satin sheen
 float h(vec2 p, float t){
   float f = sin(p.x*1.15 + t*0.8 + sin(p.y*0.9 - t*0.45)*1.9);
@@ -22,19 +23,18 @@ void main(){
   float dif = clamp(dot(n,L),0.0,1.0);
   float spec = pow(clamp(dot(reflect(-L,n), vec3(0.0,0.0,1.0)),0.0,1.0), 14.0);
   vec3 base = mix(uA, uB, smoothstep(-1.6, 1.6, c));
-  vec3 col = base*(0.22+1.0*dif) + mix(uC, vec3(0.984,0.973,0.945), 0.3)*spec*0.8;
+  vec3 col = base*(0.22+1.0*dif) + mix(uC, uL, 0.3)*spec*0.8;
   col = mix(col, uA, smoothstep(0.6, 1.4, length(uv - vec2(uRes.x/uRes.y*0.5, 0.5))) * 0.5);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
-/** Silk: flowing satin background in navy/gold/cream. Pauses off-screen; a single still frame for reduced motion. */
-export default function Silk({ className = '', a = '#09193a', b = '#2f4161', c = '#e0aa3e', scale = 0.5 }: { className?: string; a?: string; b?: string; c?: string; scale?: number }) {
+/** Silk: flowing satin background in the theme's dark + accent colours. Recolours on theme change; pauses off-screen; one still frame for reduced motion. */
+export default function Silk({ className = '', scale = 0.5 }: { className?: string; scale?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current!; const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
-    if (!gl) { cv.style.background = `linear-gradient(135deg, ${a}, ${b})`; return; }
+    if (!gl) { cv.style.background = 'linear-gradient(135deg, var(--color-navy-950), var(--color-navy-800))'; return; }
     const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const pr = gl.createProgram()!;
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
@@ -42,7 +42,12 @@ export default function Silk({ className = '', a = '#09193a', b = '#2f4161', c =
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = (n: string) => gl.getUniformLocation(pr, n);
-    gl.uniform3fv(U('uA'), hex(a)); gl.uniform3fv(U('uB'), hex(b)); gl.uniform3fv(U('uC'), hex(c));
+    const colours = () => {
+      gl.uniform3fv(U('uA'), rgb01(themeRGB('color-mix(in oklab, var(--c-deep) 85%, var(--c-navy))')));
+      gl.uniform3fv(U('uB'), rgb01(themeRGB('color-mix(in oklab, var(--c-navy) 85%, var(--c-cream))')));
+      gl.uniform3fv(U('uC'), rgb01(themeRGB('--c-gold'))); gl.uniform3fv(U('uL'), rgb01(themeRGB('--c-cream')));
+    };
+    colours();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0, visible = false; const t0 = performance.now();
     const size = () => { const r = cv.getBoundingClientRect(); cv.width = Math.max(2, r.width * scale); cv.height = Math.max(2, r.height * scale); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U('uRes'), cv.width, cv.height); };
@@ -50,7 +55,8 @@ export default function Silk({ className = '', a = '#09193a', b = '#2f4161', c =
     const ro = new ResizeObserver(() => { size(); if (!visible || still) draw(performance.now()); }); ro.observe(cv);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(draw); });
     io.observe(cv);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
-  }, [a, b, c, scale]);
+    const off = onThemeChange(() => { colours(); if (!visible || still) draw(performance.now()); });
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); off(); };
+  }, [scale]);
   return <canvas ref={ref} aria-hidden className={`h-full w-full ${className}`} />;
 }

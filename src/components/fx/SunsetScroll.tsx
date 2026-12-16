@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { themeRGB, onThemeChange } from '@/lib/themes';
 
 type Line = { big: string; small: string };
 
@@ -13,7 +14,9 @@ export default function SunsetScroll({ lines, source }: { lines: Line[]; source:
   useEffect(() => {
     const el = host.current!; let raf = 0;
     const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-    const NAVY = [11, 33, 72], DEEP = [6, 22, 51], GOLD = [224, 170, 62], CREAM = [251, 248, 241];
+    let NAVY: number[] = [], DEEP: number[] = [], GOLD: number[] = [], CREAM: number[] = [];
+    const load = () => { NAVY = themeRGB('--c-navy'); DEEP = themeRGB('--c-deep'); GOLD = themeRGB('--c-gold'); CREAM = themeRGB('--c-cream'); };
+    load();
     const three = (t: number, a: number[], b: number[], c: number[]) => t < 0.5 ? mix(a, b, t * 2) : mix(b, c, (t - 0.5) * 2);
     const rgb = (c: number[]) => `rgb(${c.join(',')})`;
     const update = () => {
@@ -27,17 +30,23 @@ export default function SunsetScroll({ lines, source }: { lines: Line[]; source:
       stars.current!.style.opacity = String(Math.max(0, (p - 0.55) / 0.35));
       win.current!.style.opacity = String(Math.max(0, (p - 0.6) / 0.3));
       city.current!.style.fill = rgb(mix(mix(NAVY, CREAM, 0.25), DEEP, Math.min(1, p * 1.3)));
+      // pick whichever of the theme's light/dark colours reads best on the sky behind the text
+      const lum = (c: number[]) => { const l = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+      const behind = mix(top, low, 0.4), lb = lum(behind);
+      const vsLight = (lum(CREAM) + 0.05) / (lb + 0.05), vsDark = (lb + 0.05) / (lum(DEEP) + 0.05);
+      const ink = vsLight >= vsDark ? 'var(--c-cream)' : 'var(--c-deep)';
       const kids = Array.from(copy.current!.children) as HTMLElement[];
       kids.forEach((k, i) => {
         const c = (i + 0.5) / kids.length, d = Math.abs(p - c) * kids.length;
         k.style.opacity = String(Math.max(0, 1 - d * 1.4));
         k.style.transform = `translateY(${((p - c) * -120).toFixed(1)}px)`;
-        k.style.color = p > 0.58 ? 'var(--c-cream)' : 'var(--c-navy)';
+        k.style.color = ink;
       });
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(update); };
     update(); addEventListener('scroll', on, { passive: true }); addEventListener('resize', on);
-    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+    const off = onThemeChange(() => { load(); update(); });
+    return () => { off(); removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
   }, []);
   // campus skyline: four-storey blocks with the corner pavilion towers seen on the real buildings, the main building's rotunda and flag, and trees
   const blocks: [number, number, number][] = [[20, 150, 62], [190, 120, 78], [330, 170, 70], [535, 130, 96], [690, 150, 70], [870, 120, 82], [1010, 160, 64]];

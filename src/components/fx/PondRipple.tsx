@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { themeRGB, rgb01, onThemeChange } from '@/lib/themes';
 
 const FRAG = `
 precision mediump float;
-uniform sampler2D uImg; uniform sampler2D uH; uniform vec2 uSim; uniform vec2 uRes; uniform vec2 uImgSize;
+uniform sampler2D uImg; uniform sampler2D uH; uniform vec2 uSim; uniform vec2 uRes; uniform vec2 uImgSize; uniform vec3 uHi; uniform vec3 uAcc;
 varying vec2 vUv;
 void main(){
   vec2 px = 1.0/uSim;
@@ -16,7 +17,7 @@ void main(){
   vec2 uv = (vUv - 0.5)*sc + 0.5 + g*0.08;
   vec3 col = texture2D(uImg, vec2(uv.x, 1.0-uv.y)).rgb;
   float spec = pow(clamp(dot(normalize(vec3(-g*6.0, 1.0)), normalize(vec3(-0.5,0.6,0.62))), 0.0, 1.0), 40.0);
-  col += vec3(0.984,0.973,0.945)*spec*0.9 + vec3(0.878,0.667,0.243)*clamp(g.x+g.y,0.,1.)*0.6;
+  col += uHi*spec*0.9 + uAcc*clamp(g.x+g.y,0.,1.)*0.6;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -45,6 +46,8 @@ export default function PondRipple({ src, children, className = '' }: { src: str
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     const tImg = tex(0), tH = tex(1);
+    const colours = () => { gl.uniform3fv(U('uHi'), rgb01(themeRGB('--c-cream'))); gl.uniform3fv(U('uAcc'), rgb01(themeRGB('--c-gold'))); };
+    colours(); const offTheme = onThemeChange(colours);
     gl.uniform1i(U('uImg'), 0); gl.uniform1i(U('uH'), 1); gl.uniform2f(U('uSim'), SW, SH);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, SW, SH, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
@@ -80,7 +83,7 @@ export default function PondRipple({ src, children, className = '' }: { src: str
     host.addEventListener('pointermove', pm); host.addEventListener('pointerdown', pd);
     const ro = new ResizeObserver(size); ro.observe(cv);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(frame); }); io.observe(cv);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.removeEventListener('pointermove', pm); host.removeEventListener('pointerdown', pd); };
+    return () => { offTheme(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.removeEventListener('pointermove', pm); host.removeEventListener('pointerdown', pd); };
   }, [src]);
   return (
     <div className={`relative isolate overflow-hidden ${className}`}>

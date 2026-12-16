@@ -16,9 +16,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Runs before first paint: enables reveal animations, skips the intro for returning/reduced-motion visitors,
+        {/* Runs before first paint: applies the saved colour theme (default Midnight Magenta), enables reveal animations, skips the intro for returning/reduced-motion visitors,
             and turns on SVG refraction for liquid glass only in Chromium (Safari/Firefox ignore url() backdrop filters). */}
-        <script dangerouslySetInnerHTML={{ __html: `(function(){var d=document.documentElement;d.classList.add('js');try{var u=navigator.userAgent;if(/Chrome\\//.test(u)&&!/Firefox|FxiOS/.test(u))d.classList.add('lg-svg');if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('gct-intro')||/[?&]nointro/.test(location.search)||location.pathname!=='/')d.dataset.intro='skip';}catch(e){}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){var d=document.documentElement;d.classList.add('js');try{var th=localStorage.getItem('gct-theme');d.dataset.theme=/^(midnight|graphite|mint|classic)$/.test(th||'')?th:'midnight';}catch(e){d.dataset.theme='midnight';}try{var u=navigator.userAgent;if(/Chrome\\//.test(u)&&!/Firefox|FxiOS/.test(u))d.classList.add('lg-svg');if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('gct-intro')||/[?&]nointro/.test(location.search)||location.pathname!=='/')d.dataset.intro='skip';}catch(e){}})();` }} />
       </head>
       <body>
         <svg aria-hidden width="0" height="0" style={{ position: 'absolute' }}>
