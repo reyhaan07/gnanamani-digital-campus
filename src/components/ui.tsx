@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { ReactNode } from 'react';
 
 export function Pending({ children = 'Pending verification', title }: { children?: ReactNode; title?: string }) {
@@ -14,21 +15,23 @@ export function Section({ id, eyebrow, title, intro, children, tone = 'light' }:
   return (
     <section id={id} aria-labelledby={id ? `${id}-title` : undefined} className={`${bg} py-16 sm:py-20`}>
       <div className="mx-auto max-w-6xl px-5">
+        <div data-reveal>
         {eyebrow && <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${tone === 'navy' ? 'text-gold-400' : 'text-gold-500'}`}>{eyebrow}</p>}
         <h2 id={id ? `${id}-title` : undefined} className={`mt-2 text-3xl font-bold sm:text-4xl ${tone === 'navy' ? 'text-white' : ''}`}>{title}</h2>
         {intro && <div className={`mt-3 max-w-3xl text-base leading-relaxed ${tone === 'navy' ? 'text-slate-200' : 'text-slate-600'}`}>{intro}</div>}
-        <div className="mt-10">{children}</div>
+        </div>
+        <div className="mt-10" data-reveal style={{ '--rd': '120ms' } as React.CSSProperties}>{children}</div>
       </div>
     </section>
   );
 }
 
-export function Stat({ value, label, note }: { value: string; label: string; note?: string | null }) {
+export function Stat({ value, label, note, glass }: { value: string; label: string; note?: string | null; glass?: boolean }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className={`font-display font-extrabold text-navy-900 ${value.length > 16 ? 'text-lg leading-snug' : 'text-2xl sm:text-3xl'}`}>{value}</p>
-      <p className="mt-1 text-sm font-medium text-slate-700">{label}</p>
-      {note && <p className="mt-1 text-xs text-slate-500">{note}</p>}
+    <div className={glass ? 'liquid-glass rounded-2xl p-5' : 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg'}>
+      <p data-count className={`font-display font-extrabold ${glass ? 'text-gold-400' : 'text-navy-900'} ${value.length > 16 ? 'text-lg leading-snug' : 'text-2xl sm:text-3xl'}`}>{value}</p>
+      <p className={`mt-1 text-sm font-medium ${glass ? 'text-cream-50' : 'text-slate-700'}`}>{label}</p>
+      {note && <p className={`mt-1 text-xs ${glass ? 'text-slate-300' : 'text-slate-500'}`}>{note}</p>}
     </div>
   );
 }

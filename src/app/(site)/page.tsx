@@ -1,6 +1,15 @@
 import Link from 'next/link';
 import { getAccreditations, getDepartments, getFacilities, getFacts, getInstitution, getPlacementStats } from '@/lib/data';
 import { EmptyState, Pending, Section, Source, Stat, btn } from '@/components/ui';
+import GlassShatterIntro from '@/components/fx/GlassShatterIntro';
+import PourText from '@/components/fx/PourText';
+import BookFlip from '@/components/fx/BookFlip';
+import PhotoTrail from '@/components/fx/PhotoTrail';
+import SunsetScroll from '@/components/fx/SunsetScroll';
+import Silk from '@/components/fx/Silk';
+import PondRipple from '@/components/fx/PondRipple';
+
+const TRAIL = Array.from({ length: 8 }, (_, i) => `/media/trail/r${i + 1}.jpg`);
 
 export const revalidate = 600;
 
@@ -11,6 +20,7 @@ export default async function Home() {
   const ug = placements.find(p => p.level === 'UG');
   return (
     <>
+      <GlassShatterIntro title="GNANAMANI" subtitle="College of Technology · Namakkal" />
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-navy-950 text-white">
         <video className="absolute inset-0 -z-10 h-full w-full object-cover opacity-60" autoPlay muted loop playsInline preload="metadata" poster="/media/hero-poster.jpg" aria-hidden>
@@ -18,18 +28,22 @@ export default async function Home() {
         </video>
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950 via-navy-950/40 to-navy-950/20" />
         <div className="mx-auto max-w-6xl px-5 pb-20 pt-28 sm:pt-40">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-400">Namakkal · Tamil Nadu · Since {inst.established_year}</p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold leading-tight text-white sm:text-6xl">{inst.name}</h1>
-          <p className="mt-5 max-w-2xl text-lg text-slate-200">Autonomous institution · NAAC A grade · NBA-accredited CSE, ECE, EEE and Mechanical programmes · {f.students?.value} students on a {inst.campus_area_acres}-acre campus.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/campus-tour" className={btn.primary}>Explore the 3D campus</Link>
-            <Link href="/admissions#enquire" className={btn.ghost}>Enquire for admission</Link>
+          <div data-reveal className="liquid-glass max-w-3xl rounded-3xl p-6 sm:p-9">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-400">Namakkal · Tamil Nadu · Since {inst.established_year}</p>
+            <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight text-white sm:text-6xl">{inst.name}</h1>
+            <p className="mt-5 max-w-2xl text-lg text-slate-200">Autonomous institution · NAAC A grade · NBA-accredited CSE, ECE, EEE and Mechanical programmes · {f.students?.value} students on a {inst.campus_area_acres}-acre campus.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/campus-tour" className={btn.primary}>Explore the 3D campus</Link>
+              <Link href="/admissions#enquire" className={`${btn.ghost} liquid-glass`}>Enquire for admission</Link>
+            </div>
           </div>
+          <p className="mt-10 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-gold-400/90"><span className="float-slow inline-block">↓</span> Scroll</p>
         </div>
       </section>
 
       <Section id="about" eyebrow="About the institution" title="An autonomous engineering college on NH-7, Namakkal"
         intro={<>{inst.name} was established in {inst.established_year}. {inst.affiliation}. It is part of Gnanamani Educational Institutions.</>}>
+        <div className="mb-12"><PourText text="GNANAMANI" caption="Keep scrolling to pour" /></div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {['students', 'teachers', 'classrooms', 'computers'].map(k => f[k] && <Stat key={k} value={f[k].value} label={f[k].label} note={f[k].as_of} />)}
         </div>
@@ -55,7 +69,8 @@ export default async function Home() {
       </Section>
 
       <Section id="departments" tone="cream" eyebrow="Academics" title="Departments and programmes" intro={`${depts.length} departments across engineering, technology, management and computer applications.`}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <BookFlip depts={depts.map(d => ({ slug: d.slug, name: d.name, degrees: d.programmes.map(p => p.degree).join(' · '), labs: d.lab_count ?? null, faculty: d.faculty_count ?? null, nba: !!d.nba_accredited }))} />
+        <div className="grid gap-4 sm:grid-cols-2 md:hidden">
           {depts.map(d => (
             <Link key={d.slug} href={`/departments/${d.slug}`} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex items-start justify-between gap-3">
@@ -80,16 +95,40 @@ export default async function Home() {
         <Link href="/facilities" className={`${btn.navy} mt-8`}>All facilities</Link>
       </Section>
 
-      <Section id="placements" tone="navy" eyebrow="Placement highlights" title="Career outcomes" intro="Numbers as reported to NIRF. Offers, unique students placed and internships are counted separately on the placements page.">
-        {ug ? (
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[[`${ug.unique_students_placed} / ${ug.students_graduated}`, `UG graduates placed (${ug.academic_year})`], [`₹${ug.median_lpa} L`, 'UG median salary'],
-              [placements.find(p => p.level === 'PG')?.median_lpa ? `₹${placements.find(p => p.level === 'PG')!.median_lpa} L` : '—', 'PG median salary']].map(([v, l]) => (
-              <div key={l} className="rounded-2xl bg-white/10 p-5"><p className="font-display text-3xl font-extrabold text-gold-400">{v}</p><p className="mt-1 text-sm text-slate-200">{l}</p></div>))}
-          </div>) : <EmptyState title="Placement statistics pending">Approved placement records will appear here.</EmptyState>}
-        <p className="mt-6 text-sm text-slate-300">Highest and average packages: <Pending>pending verification</Pending></p>
-        <Link href="/placements" className={`${btn.primary} mt-8`}>Placement details</Link>
-      </Section>
+      <PhotoTrail images={TRAIL} className="bg-cream-100 py-24 sm:py-32">
+        <div className="pointer-events-none relative z-10 mx-auto max-w-6xl px-5 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-700">Photo trail</p>
+          <p className="mx-auto mt-3 max-w-4xl font-display text-4xl font-extrabold leading-tight text-navy-900 sm:text-6xl">Move across this panel to wander the campus</p>
+          <p className="mt-4 text-sm text-slate-600">Drag a finger on mobile. Images are renders of the approximate 3D campus model, not photographs.</p>
+        </div>
+      </PhotoTrail>
+
+      <SunsetScroll source="NIRF 2025 · AQAR 2023-24" lines={[
+        { big: `${inst.campus_area_acres} acres`, small: 'of campus on NH-7, Namakkal' },
+        { big: `${f.students?.value ?? '—'} students`, small: `${f.teachers?.value ?? '—'} teachers · ${f.classrooms?.value ?? '—'} classrooms` },
+        { big: 'NAAC A', small: 'Autonomous · NBA-accredited CSE, ECE, EEE and Mechanical' },
+      ]} />
+
+      <section id="placements" aria-labelledby="placements-title" className="relative isolate overflow-hidden bg-navy-950 py-20 text-white sm:py-24">
+        <Silk className="absolute inset-0 -z-10" />
+        <div className="mx-auto max-w-6xl px-5">
+          <div data-reveal>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-400">Placement highlights</p>
+            <h2 id="placements-title" className="mt-2 text-3xl font-bold text-white sm:text-4xl">Career outcomes</h2>
+            <p className="mt-3 max-w-3xl text-slate-200">Numbers as reported to NIRF. Offers, unique students placed and internships are counted separately on the placements page.</p>
+          </div>
+          <div className="mt-10" data-reveal>
+            {ug ? (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[[`${ug.unique_students_placed} / ${ug.students_graduated}`, `UG graduates placed (${ug.academic_year})`], [`₹${ug.median_lpa} L`, 'UG median salary'],
+                  [placements.find(p => p.level === 'PG')?.median_lpa ? `₹${placements.find(p => p.level === 'PG')!.median_lpa} L` : '—', 'PG median salary']].map(([v, l]) => (
+                  <Stat key={l} value={v} label={l} glass />))}
+              </div>) : <EmptyState title="Placement statistics pending">Approved placement records will appear here.</EmptyState>}
+            <p className="mt-6 text-sm text-slate-200">Highest and average packages: <Pending>pending verification</Pending></p>
+            <Link href="/placements" className={`${btn.primary} mt-8`}>Placement details</Link>
+          </div>
+        </div>
+      </section>
 
       <Section id="research" eyebrow="Research & innovation" title="Centres of excellence and R&D">
         <div className="grid gap-4 md:grid-cols-3">
@@ -105,12 +144,18 @@ export default async function Home() {
         </div>
       </Section>
 
-      <section className="bg-navy-900 py-16 text-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 md:flex-row md:items-center md:justify-between">
-          <div><h2 className="text-3xl font-bold text-white">Walk the campus before you visit</h2><p className="mt-2 text-slate-300">Fly around, click any building and step inside classrooms, labs, the library and hostels.</p></div>
-          <div className="flex gap-3"><Link href="/campus-tour" className={btn.primary}>Start 3D tour</Link><Link href="/admissions#enquire" className={btn.ghost}>Enquire now</Link></div>
+      <PondRipple src="/media/still-40.jpg" className="py-24 text-white sm:py-32">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/85 via-navy-950/45 to-transparent" />
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5">
+          <div data-reveal className="liquid-glass liquid-glass--navy max-w-xl rounded-3xl p-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-400">Touch the water</p>
+            <h2 className="mt-2 text-3xl font-bold text-white">Walk the campus before you visit</h2>
+            <p className="mt-2 text-slate-200">Fly around, click any building and step inside classrooms, labs, the library and hostels.</p>
+            <div className="mt-6 flex flex-wrap gap-3"><Link href="/campus-tour" className={btn.primary}>Start 3D tour</Link><Link href="/admissions#enquire" className={`${btn.ghost} liquid-glass`}>Enquire now</Link></div>
+          </div>
+          <p className="text-[11px] text-cream-50/80">Background: render of the approximate 3D campus model</p>
         </div>
-      </section>
+      </PondRipple>
 
       <Section id="contact" eyebrow="Contact" title="Visit us">
         <div className="grid gap-6 md:grid-cols-2">

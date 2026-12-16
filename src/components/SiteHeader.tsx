@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { toggleFlashlight } from '@/components/fx/GlobalFx';
 
 const NAV = [
   ['/campus-tour', '3D Campus'], ['/departments', 'Departments'], ['/facilities', 'Campus life'], ['/placements', 'Placements'], ['/admissions', 'Admissions'],
@@ -10,8 +11,16 @@ const NAV = [
 export default function SiteHeader() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [torch, setTorch] = useState(false);
+  useEffect(() => { const f = (e: Event) => setTorch((e as CustomEvent<boolean>).detail); addEventListener('flashlight', f); return () => removeEventListener('flashlight', f); }, []);
+  const Torch = ({ className = '' }: { className?: string }) => (
+    <button type="button" onClick={() => toggleFlashlight()} aria-pressed={torch} title="Flashlight mode: the page goes dark and your pointer becomes a torch"
+      className={`inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1.5 text-xs font-semibold text-cream-50 hover:border-gold-400 hover:text-gold-400 ${className}`}>
+      <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M8 4l12 12M15 3l6 6-3 3-6-6zM3 21l3-3" /></svg>
+      Flashlight
+    </button>);
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-950/95 text-white backdrop-blur">
+    <header className="liquid-glass liquid-glass--navy sticky top-0 z-40 text-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
         <Link href="/" className="flex items-center gap-3" aria-label="Gnanamani College of Technology – home">
           <span aria-hidden className="grid h-10 w-10 place-items-center rounded-lg bg-gold-500 font-display text-lg font-extrabold text-navy-950">G</span>
@@ -21,9 +30,10 @@ export default function SiteHeader() {
           {NAV.map(([href, label]) => (
             <Link key={href} href={href} aria-current={path.startsWith(href) ? 'page' : undefined}
               className={`text-sm font-medium hover:text-gold-400 ${path.startsWith(href) ? 'text-gold-400' : 'text-slate-200'}`}>{label}</Link>))}
+          <Torch />
           <Link href="/admissions#enquire" className="rounded-full bg-gold-500 px-4 py-2 text-sm font-semibold text-navy-950 hover:bg-gold-400">Enquire now</Link>
         </nav>
-        <button className="md:hidden rounded-md border border-white/30 px-3 py-2 text-sm" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(o => !o)}>Menu</button>
+        <div className="flex items-center gap-2 md:hidden"><Torch /><button className="rounded-md border border-white/30 px-3 py-2 text-sm" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(o => !o)}>Menu</button></div>
       </div>
       {open && (
         <nav id="mobile-nav" aria-label="Mobile" className="border-t border-white/10 px-5 pb-4 md:hidden">

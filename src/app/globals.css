@@ -5,15 +5,63 @@
 @import "@fontsource/montserrat/700.css";
 @import "@fontsource/montserrat/800.css";
 
-@theme {
-  --color-navy-950: #071631;
-  --color-navy-900: #0b2148;
-  --color-navy-800: #12305f;
-  --color-navy-700: #1b4280;
-  --color-gold-500: #e0aa3e;
-  --color-gold-400: #f2c66d;
-  --color-cream-50: #fbf8f1;
-  --color-cream-100: #f4eedf;
+/* ------------------------------------------------------------------
+   Three-colour system: NAVY #0b2148 · GOLD #e0aa3e · CREAM #fbf8f1.
+   Every other colour on the site is a mix of these three, including
+   Tailwind's slate/amber/red/emerald/white/black, which are remapped
+   below, so stray utility classes cannot introduce a fourth colour.
+   ------------------------------------------------------------------ */
+@theme static {
+  --c-navy: #0b2148;
+  --c-gold: #e0aa3e;
+  --c-cream: #fbf8f1;
+
+  --color-navy-950: color-mix(in oklab, var(--c-navy) 82%, #000);
+  --color-navy-900: var(--c-navy);
+  --color-navy-800: color-mix(in oklab, var(--c-navy) 88%, var(--c-cream));
+  --color-navy-700: color-mix(in oklab, var(--c-navy) 76%, var(--c-cream));
+  --color-gold-500: var(--c-gold);
+  --color-gold-400: color-mix(in oklab, var(--c-gold) 72%, var(--c-cream));
+  --color-gold-700: color-mix(in oklab, var(--c-gold) 62%, var(--c-navy));
+  --color-cream-50: var(--c-cream);
+  --color-cream-100: color-mix(in oklab, var(--c-gold) 9%, var(--c-cream));
+
+  --color-white: color-mix(in oklab, var(--c-cream) 55%, #fff);
+  --color-black: var(--color-navy-950);
+
+  --color-slate-50: color-mix(in oklab, var(--c-navy) 3%, var(--c-cream));
+  --color-slate-100: color-mix(in oklab, var(--c-navy) 6%, var(--c-cream));
+  --color-slate-200: color-mix(in oklab, var(--c-navy) 12%, var(--c-cream));
+  --color-slate-300: color-mix(in oklab, var(--c-navy) 22%, var(--c-cream));
+  --color-slate-400: color-mix(in oklab, var(--c-navy) 40%, var(--c-cream));
+  --color-slate-500: color-mix(in oklab, var(--c-navy) 55%, var(--c-cream));
+  --color-slate-600: color-mix(in oklab, var(--c-navy) 66%, var(--c-cream));
+  --color-slate-700: color-mix(in oklab, var(--c-navy) 78%, var(--c-cream));
+  --color-slate-800: color-mix(in oklab, var(--c-navy) 88%, var(--c-cream));
+  --color-slate-900: var(--c-navy);
+  --color-slate-950: var(--color-navy-950);
+
+  --color-amber-50: color-mix(in oklab, var(--c-gold) 10%, var(--c-cream));
+  --color-amber-100: color-mix(in oklab, var(--c-gold) 18%, var(--c-cream));
+  --color-amber-200: color-mix(in oklab, var(--c-gold) 32%, var(--c-cream));
+  --color-amber-300: color-mix(in oklab, var(--c-gold) 50%, var(--c-cream));
+  --color-amber-400: color-mix(in oklab, var(--c-gold) 75%, var(--c-cream));
+  --color-amber-500: var(--c-gold);
+  --color-amber-600: color-mix(in oklab, var(--c-gold) 80%, var(--c-navy));
+  --color-amber-700: color-mix(in oklab, var(--c-gold) 55%, var(--c-navy));
+  --color-amber-800: color-mix(in oklab, var(--c-gold) 42%, var(--c-navy));
+  --color-amber-900: color-mix(in oklab, var(--c-gold) 30%, var(--c-navy));
+  /* errors: deep gold on gold-tinted cream; successes: navy on navy-tinted cream */
+  --color-red-50: var(--color-amber-50);
+  --color-red-600: var(--color-amber-700);
+  --color-red-700: var(--color-amber-800);
+  --color-red-800: var(--color-amber-900);
+  --color-emerald-50: var(--color-slate-100);
+  --color-emerald-200: var(--color-slate-300);
+  --color-emerald-600: var(--color-navy-700);
+  --color-emerald-800: var(--color-navy-900);
+  --color-emerald-900: var(--color-navy-950);
+
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
@@ -22,6 +70,75 @@
   html { scroll-behavior: smooth; }
   body { @apply bg-cream-50 text-slate-800 font-sans antialiased; }
   h1, h2, h3 { @apply font-display text-navy-900; }
+  ::selection { background: var(--c-gold); color: var(--c-navy); }
   :focus-visible { outline: 3px solid var(--color-gold-500); outline-offset: 2px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Scroll reveal (only hides content once JS is running) ---------- */
+.js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--rd, 0ms); }
+.js [data-reveal].is-in { opacity: 1; transform: none; }
+
+@layer components {
+/* ---------- Liquid glass ---------- */
+.liquid-glass {
+  position: relative; isolation: isolate;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--c-cream) 16%, transparent), color-mix(in oklab, var(--c-cream) 4%, transparent));
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--c-cream) 55%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--c-cream) 12%, transparent),
+              inset 0 0 0 1px color-mix(in oklab, var(--c-cream) 14%, transparent), 0 10px 30px -10px color-mix(in oklab, var(--color-navy-950) 55%, transparent);
+}
+.liquid-glass::before { /* specular sheen that drifts with the pointer */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(120% 80% at var(--lx, 25%) var(--ly, 0%), color-mix(in oklab, var(--c-cream) 28%, transparent), transparent 55%);
+  mix-blend-mode: screen;
+}
+.liquid-glass--navy { background: linear-gradient(135deg, color-mix(in oklab, var(--c-navy) 62%, transparent), color-mix(in oklab, var(--color-navy-950) 78%, transparent)); }
+.lg-svg .liquid-glass { -webkit-backdrop-filter: url(#lg-distort) blur(10px) saturate(175%); backdrop-filter: url(#lg-distort) blur(10px) saturate(175%); }
+
+}
+
+/* ---------- Flashlight mode ---------- */
+#flashlight { display: none; position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  background: radial-gradient(circle var(--fr, 170px) at var(--fx, 50vw) var(--fy, 50vh), transparent 0, transparent 55%, color-mix(in oklab, var(--color-navy-950) 55%, transparent) 75%, color-mix(in oklab, var(--color-navy-950) 96%, transparent) 100%); }
+#flashlight::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle calc(var(--fr, 170px) * 1.05) at var(--fx, 50vw) var(--fy, 50vh), transparent 92%, color-mix(in oklab, var(--c-gold) 45%, transparent) 97%, transparent 100%); }
+.flashlight #flashlight, .flashlight #flashlight-exit { display: block; }
+#flashlight-exit { display: none; }
+
+/* ---------- Book flip ---------- */
+.book { perspective: 2200px; }
+.book-leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; transition: transform .95s cubic-bezier(.45,.05,.25,1); }
+.book-leaf.is-flipped { transform: rotateY(-180deg); }
+.book-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.book-face--back { transform: rotateY(180deg); }
+.book-face--front::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklab, var(--c-navy) 18%, transparent), transparent 9%); }
+.book-face--back::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(270deg, color-mix(in oklab, var(--c-navy) 18%, transparent), transparent 9%); }
+
+/* ---------- Photo trail ---------- */
+.trail-img { position: absolute; width: 180px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 14px; pointer-events: none;
+  border: 3px solid var(--c-cream); box-shadow: 0 18px 40px -12px color-mix(in oklab, var(--color-navy-950) 70%, transparent);
+  animation: trail-in .9s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes trail-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scale(.4); }
+  18% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% + 40px)) rotate(calc(var(--r) * 2)) scale(.85); }
+}
+@media (max-width: 640px) { .trail-img { width: 120px; } }
+
+/* ---------- Intro (glass shatter) DOM fallback ---------- */
+#intro { position: fixed; inset: 0; z-index: 100; pointer-events: none; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 45%, var(--color-navy-800), var(--color-navy-950) 70%);
+  animation: intro-fallback .4s ease 3.2s forwards; }
+[data-intro="skip"] #intro { display: none; }
+@keyframes intro-fallback { to { opacity: 0; visibility: hidden; } }
+
+@keyframes float-slow { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.float-slow { animation: float-slow 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js [data-reveal] { opacity: 1; transform: none; }
+}

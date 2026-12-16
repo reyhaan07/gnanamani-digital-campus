@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getDepartments } from '@/lib/data';
 import { Section, Source } from '@/components/ui';
+import BookFlip from '@/components/fx/BookFlip';
 
 export const metadata: Metadata = { title: 'Departments', description: 'Engineering, technology, management and computer applications departments with programmes and laboratories.' };
 export const revalidate = 600;
@@ -20,8 +21,11 @@ export default async function Departments() {
     </div>);
   return (
     <>
-      <Section title="Undergraduate engineering & technology" eyebrow="Departments"><Grid list={ug} /></Section>
-      <Section title="Postgraduate programmes" tone="cream"><Grid list={pg} /></Section>
+      <Section title="Turn the pages" eyebrow="Departments" intro="Every department as a page. Open any one for its programmes and laboratories, or use the lists below.">
+        <BookFlip depts={depts.map(d => ({ slug: d.slug, name: d.name, degrees: d.programmes.map(p => p.degree).join(' · '), labs: d.lab_count ?? null, faculty: d.faculty_count ?? null, nba: !!d.nba_accredited }))} />
+      </Section>
+      <Section title="Undergraduate engineering & technology" eyebrow="Departments" tone="cream"><Grid list={ug} /></Section>
+      <Section title="Postgraduate programmes"><Grid list={pg} /></Section>
       {other.length > 0 && <Section title="Foundation departments"><Grid list={other} /><Source>Department pages on gct.org.in</Source></Section>}
     </>
   );

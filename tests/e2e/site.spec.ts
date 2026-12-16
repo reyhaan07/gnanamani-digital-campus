@@ -4,7 +4,7 @@ test('home shows verified figures with sources and pending placeholders @mobile'
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Gnanamani College of Technology/);
   await expect(page.getByText('4,004').first()).toBeVisible();
-  await expect(page.getByText(/Source: NIRF 2025/)).toBeVisible();
+  await expect(page.getByText(/Source: NIRF 2025/).first()).toBeVisible();
   await expect(page.getByText('Awaiting approved text from the college').first()).toBeVisible();   // vision/mission are not invented
 });
 

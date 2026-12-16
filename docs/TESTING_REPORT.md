@@ -7,7 +7,7 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 | Type check | `npm run typecheck` | Pass |
 | Unit: enquiry validation & error mapping | `npm test` (tests/unit) | 8 / 8 pass |
 | Database: schema, RLS, functions on real Postgres (PGlite) with Supabase auth stubbed | `npm test` (tests/db) | 14 / 14 pass |
-| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback | `npm run test:e2e` | 9 / 9 pass (desktop + mobile) |
+| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 12 / 12 pass (desktop + mobile) |
 | Production build | `npm run build` | Pass (29 routes) |
 
 ## What the database tests prove
@@ -36,3 +36,9 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 - CSV export with real data.
 - Storage uploads and document versioning UI (UI not built yet; SQL rules exist).
 - Performance on low-end Android phones and real GPUs; screen-reader audit (NVDA/TalkBack).
+
+## Animation effects (16 Dec 2026)
+- Intro is visual only (pointer-events off), plays once per session and is skipped on other pages and for reduced motion.
+- Book flip turns by button and arrow keys; flashlight toggles on and Esc exits.
+- With `prefers-reduced-motion: reduce` there's no intro and all reveal content is fully visible.
+- Visual check on desktop and mobile screenshots of every effect. WebGL effects (silk, ripple) were checked on software rendering; real GPUs are smoother.
