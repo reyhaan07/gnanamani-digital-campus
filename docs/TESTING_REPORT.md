@@ -7,7 +7,7 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 | Type check | `npm run typecheck` | Pass |
 | Unit: enquiry validation & error mapping, sun position & geo frame | `npm test` (tests/unit) | 15 / 15 pass |
 | Database: schema, RLS, functions on real Postgres (PGlite) with Supabase auth stubbed | `npm test` (tests/db) | 14 / 14 pass |
-| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 16 / 16 pass (desktop + mobile, 17 Dec) |
+| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 17 / 17 pass (desktop + mobile, 17 Dec) |
 | Production build | `npm run build` | Pass (29 routes) |
 
 ## What the database tests prove
@@ -62,4 +62,5 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 | e2e: real surroundings and sun (NH 44 and village labels present; 21 Dec solar noon → azimuth 180 ± 1°, elevation 54.5–55.8°; night < −30°) | pass |
 | e2e: idle view renders 0 frames; draw calls < 400; triangles < 700 k (low quality) | pass (130 calls, 0.38 M triangles) |
 | e2e: Google satellite ground with the Map Tiles API **mocked** (createSession → session, all tiles requested and loaded, attribution text and Google logo shown, OSM layer hidden) | pass – the real API is untested until a key exists |
+| e2e: Esri World Imagery ground with the ArcGIS service **mocked** (service metadata → attribution "Powered by Esri · …", every tile requested with the key and loaded, OSM layer hidden) | pass – untested against the real service until a free key exists |
 | Visual check (screenshots, software rendering): aerial, Main Block front, top view vs the satellite map, street level at the gate, morning 07:00, dusk 18:30, night 21:00, phone layout with sun panel | done |

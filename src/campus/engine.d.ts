@@ -1,7 +1,7 @@
 export type CampusQuality = 'high' | 'low';
 export type InteriorRef = { id: string; name: string };
 export type SunInfo = { date: Date; live: boolean; azimuth: number; elevation: number };
-export type GoogleGroundStatus = { status: 'loading' | 'ready' | 'error'; attribution?: string; message?: string; tiles?: number };
+export type ImageryStatus = { status: 'loading' | 'ready' | 'error'; provider: 'google' | 'esri'; attribution?: string; message?: string; tiles?: number };
 export type CampusApi = {
   names: Record<string, string>;
   interiorNames: Record<string, string>;
@@ -42,8 +42,10 @@ export function createCampus(container: HTMLElement, opts?: {
   quality?: CampusQuality;
   /** fixed moment for the sun (default: live, real time at the campus) */
   sunTime?: Date | string;
-  /** browser key with the Map Tiles API enabled: shows Google satellite imagery as the ground */
+  /** browser key with the Map Tiles API enabled: shows Google satellite imagery as the ground (needs billing) */
   googleKey?: string;
+  /** ArcGIS Location Platform API key (free account): shows Esri World Imagery as the ground */
+  esriKey?: string;
   contextUrl?: string;
   onSelect?: (code: string | null, info: { name: string; interiors: InteriorRef[] } | null) => void;
   onTour?: (info: { index: number; total: number; title: string; sub: string | null } | null) => void;
@@ -52,5 +54,5 @@ export function createCampus(container: HTMLElement, opts?: {
   onProgress?: (p: number, msg: string) => void;
   onSun?: (info: SunInfo) => void;
   onHeading?: (deg: number) => void;
-  onGoogle?: (s: GoogleGroundStatus) => void;
+  onImagery?: (s: ImageryStatus) => void;
 }): Promise<CampusApi>;

@@ -113,9 +113,29 @@ test('Google satellite ground: session, tiles and attribution (Map Tiles API moc
   await expect(page.getByText('Imagery ©2026 Test Provider')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('img', { name: 'Google' })).toBeAttached();
   expect(calls[0]).toBe('/v1/createSession');
-  await expect.poll(() => page.evaluate(() => (window as any).__campus.stats().google?.loaded ?? 0), { timeout: 60_000 }).toBeGreaterThan(20);
+  await expect.poll(() => page.evaluate(() => (window as any).__campus.stats().imagery?.loaded ?? 0), { timeout: 60_000 }).toBeGreaterThan(20);
   const st = await page.evaluate(() => (window as any).__campus.stats());
-  expect(st.google.failed).toBe(0);
+  expect(st.imagery.failed).toBe(0); expect(st.imagery.provider).toBe('google');
   expect(st.osmVisible).toBe(false);               // OSM roads/buildings give way to the imagery
-  expect(calls.filter(c => c.startsWith('/v1/2dtiles/')).length).toBe(st.google.total);
+  expect(calls.filter(c => c.startsWith('/v1/2dtiles/')).length).toBe(st.imagery.total);
+});
+
+test('Esri World Imagery ground: free ArcGIS key, tiles and attribution (service mocked)', async ({ page }) => {
+  const calls: string[] = [];
+  await page.addInitScript(() => { (window as any).__ARCGIS_KEY__ = 'TEST-ESRI-KEY'; });
+  await page.route('https://ibasemaps-api.arcgis.com/**', async route => {
+    const u = new URL(route.request().url()); calls.push(u.pathname + '?' + u.searchParams.get('token'));
+    const cors = { 'access-control-allow-origin': '*' };
+    if (u.pathname.endsWith('/World_Imagery/MapServer')) return route.fulfill({ json: { copyrightText: 'Source: Esri, Test Imagery Provider' }, headers: cors });
+    if (u.pathname.includes('/World_Imagery/MapServer/tile/')) return route.fulfill({ path: 'public/media/photos/trail-front-lawn.jpg', headers: { ...cors, 'content-type': 'image/jpeg' } });
+    return route.abort();
+  });
+  await page.goto('/campus-tour?quality=low');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 240_000 });
+  await expect(page.getByText('Powered by Esri · Source: Esri, Test Imagery Provider')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => (window as any).__campus.stats().imagery?.loaded ?? 0), { timeout: 60_000 }).toBeGreaterThan(20);
+  const st = await page.evaluate(() => (window as any).__campus.stats());
+  expect(st.imagery.provider).toBe('esri'); expect(st.imagery.failed).toBe(0); expect(st.osmVisible).toBe(false);
+  expect(calls.every(c => c.endsWith('?TEST-ESRI-KEY'))).toBe(true);                     // every request carries the key
+  expect(calls.filter(c => c.includes('/tile/')).length).toBe(st.imagery.total);
 });

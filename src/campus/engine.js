@@ -1320,9 +1320,11 @@ try { await renderer.compileAsync(scene, camera); } catch (e) {}
 T('compile');
 step(); T('first-frame'); const loadInfo={phases:{...__T}, calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, programs:renderer.info.programs.length};
 report(1, 'Ready');
-if (opts.googleKey) import('./google.js').then(m => m.addGoogleSatellite({ key: opts.googleKey, scene, invalidate, hide: [ctxGroup, croadGroup], onStatus: s => emit('onGoogle', s) }))
+// optional real satellite imagery under the model: Google Map Tiles (key + billing) or Esri World Imagery (free account)
+const satKey = opts.googleKey || opts.esriKey, satProvider = opts.googleKey ? 'google' : 'esri';
+if (satKey) import('./satellite.js').then(m => m.addSatelliteGround({ provider: satProvider, key: satKey, scene, invalidate, hide: [ctxGroup, croadGroup], onStatus: s => emit('onImagery', s) }))
   .then(g => { G.gsat = g; g.setDaylight(smooth(-6, 6, sunState.el)); invalidate(); })
-  .catch(e => { console.warn('Google satellite ground unavailable:', e); emit('onGoogle', { status: 'error', message: String(e && e.message || e) }); });
+  .catch(e => { console.warn('Satellite ground unavailable:', e); emit('onImagery', { status: 'error', provider: satProvider, message: String(e && e.message || e) }); });
 loop();
 
 return {
@@ -1341,7 +1343,7 @@ return {
   setCamera: (px, py, pz, tx, ty, tz) => { exitTransient(); if (state.interior) exitInterior(); state.fly = null; setMode('orbit'); camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); invalidate(); },
   /** diagnostics: load phases (ms), draw calls/triangles of the last frame, frames rendered so far */
   stats: () => { const c = { mesh: 0, instanced: 0, other: 0, top: {} }; scene.traverse(o => { if (!o.visible) return; if (o.isInstancedMesh) { c.instanced++; const tr = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; (c.inst ||= []).push([o.count, Math.round(tr), Math.round(tr * o.count)]); } else if (o.isMesh) { c.mesh++; c.meshTris = (c.meshTris || 0) + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; const k = (o.parent === scene ? 'scene' : (o.parent.userData.code || o.parent.parent?.userData.code || 'group')); c.top[k] = (c.top[k] || 0) + 1; } else if (o.isPoints || o.isLine) c.other++; });
-    return { ...loadInfo, frames, lastCalls: renderer.info.render.calls, lastTriangles: renderer.info.render.triangles, objects: c, google: G.gsat ? G.gsat.progress() : null, osmVisible: ctxGroup.visible, labels: LBL.length }; },
+    return { ...loadInfo, frames, lastCalls: renderer.info.render.calls, lastTriangles: renderer.info.render.triangles, objects: c, imagery: G.gsat ? G.gsat.progress() : null, osmVisible: ctxGroup.visible, labels: LBL.length }; },
   /** test hook: which building a click at client (x, y) would select */
   pickAt: (cx, cy) => { const r = el.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); return pickCode(); },
   /** test hook: canvas pixel position of a building centre */

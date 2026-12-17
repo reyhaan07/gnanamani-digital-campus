@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CampusApi, CampusQuality, GoogleGroundStatus, InteriorRef, SunInfo } from '@/campus/engine';
+import type { CampusApi, CampusQuality, ImageryStatus, InteriorRef, SunInfo } from '@/campus/engine';
 import { compass, formatIST, istParts, istToDate } from '@/campus/geo';
 import type { Building, Department } from '@/lib/types';
 
@@ -9,6 +9,7 @@ const VIEW_LABELS: [string, string][] = [['aerial', 'Aerial'], ['front', 'Main B
 // buildings named on the public map first; the rest are listed by position until the college confirms their names
 const FIRST = ['main_building', 'gce_main', 'mt_hostel', 'canteen'];
 const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
+const ESRI_KEY = process.env.NEXT_PUBLIC_ARCGIS_API_KEY || '';
 
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 function autoQuality(): CampusQuality {
@@ -35,7 +36,7 @@ export default function CampusViewer({ buildings, departments }: Props) {
   const [sunOpen, setSunOpen] = useState(false);
   const [headingDeg, setHeadingDeg] = useState(0);
   const [tilted, setTilted] = useState(true);
-  const [google, setGoogle] = useState<GoogleGroundStatus | null>(null);
+  const [imagery, setImagery] = useState<ImageryStatus | null>(null);
 
   useEffect(() => { setQuality(webglOK() ? autoQuality() : null); if (!webglOK()) setStatus('failed'); }, []);
   // keep map labels out from under the toolbar (it wraps to several rows on phones)
@@ -53,11 +54,14 @@ export default function CampusViewer({ buildings, departments }: Props) {
       try {
         const { createCampus } = await import('@/campus/engine');
         local = await createCampus(host.current!, {
-          quality, googleKey: GOOGLE_KEY || (window as unknown as { __GMAPS_TILES_KEY__?: string }).__GMAPS_TILES_KEY__ || undefined,   // the window value is a test hook
+          quality,
+          // window values are test hooks
+          googleKey: GOOGLE_KEY || (window as unknown as { __GMAPS_TILES_KEY__?: string }).__GMAPS_TILES_KEY__ || undefined,
+          esriKey: ESRI_KEY || (window as unknown as { __ARCGIS_KEY__?: string }).__ARCGIS_KEY__ || undefined,
           onProgress: (p, m) => setProgress([p, m]),
           onSelect: (code, info) => setSelected(code && info ? { code, ...info } : null),
           onTour: setTour, onMode: setMode, onInterior: setInterior,
-          onSun: setSun, onHeading: setHeadingDeg, onGoogle: setGoogle,
+          onSun: setSun, onHeading: setHeadingDeg, onImagery: setImagery,
         });
         if (disposed) { local.dispose(); return; }
         api.current = local; setNames(local.names); setSun(local.getSun()); setStatus('ready');
@@ -204,7 +208,8 @@ export default function CampusViewer({ buildings, departments }: Props) {
             </aside>)}
 
           <p className="absolute bottom-2 right-3 flex items-center gap-2 rounded bg-black/45 px-2 py-0.5 text-[10px] text-slate-200">
-            {google?.status === 'ready' && <><img src="https://maps.gstatic.com/mapfiles/api-3/images/google_white5.png" alt="Google" className="h-3.5 w-auto" /><span>{google.attribution}</span><span aria-hidden>·</span></>}
+            {imagery?.status === 'ready' && imagery.provider === 'google' && <img src="https://maps.gstatic.com/mapfiles/api-3/images/google_white5.png" alt="Google" className="h-3.5 w-auto" />}
+            {imagery?.status === 'ready' && <><span>{imagery.attribution}</span><span aria-hidden>·</span></>}
             <span>Surroundings: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">© OpenStreetMap contributors</a></span>
           </p>
         </>)}
