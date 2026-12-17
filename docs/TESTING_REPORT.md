@@ -5,9 +5,9 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 | Suite | Command | Result |
 |---|---|---|
 | Type check | `npm run typecheck` | Pass |
-| Unit: enquiry validation & error mapping | `npm test` (tests/unit) | 8 / 8 pass |
+| Unit: enquiry validation & error mapping, sun position & geo frame | `npm test` (tests/unit) | 15 / 15 pass |
 | Database: schema, RLS, functions on real Postgres (PGlite) with Supabase auth stubbed | `npm test` (tests/db) | 14 / 14 pass |
-| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 14 / 14 pass (desktop + mobile) |
+| End-to-end: public site, enquiry, admin guard, 3D campus, WebGL fallback, animation effects | `npm run test:e2e` | 16 / 16 pass (desktop + mobile, 17 Dec) |
 | Production build | `npm run build` | Pass (29 routes) |
 
 ## What the database tests prove
@@ -53,3 +53,13 @@ All suites run in CI-equivalent conditions (Node 22, headless Chromium with soft
 | Page frame rate while idle on the 3D page | ~1 fps (software) | 60 fps |
 | Environment step at load | 220–330 ms (HDRI download + decode) | ~50 ms (generated) |
 | Full 3D e2e test duration | 3.1 min | 53 s |
+
+## 3D campus on the real map (17 Dec 2026)
+| Check | Result |
+|---|---|
+| Sun position unit tests (solstice noon elevation/azimuth, sunrise/sunset azimuth and time, night, IST conversions, frame round-trip) | 7 / 7 pass |
+| e2e: views, building card, interior, compass north-up, zoom, sun panel (Sunset → fixed, Now → live), 9-stop tour, street level in/out, building list, OSM attribution link | pass |
+| e2e: real surroundings and sun (NH 44 and village labels present; 21 Dec solar noon → azimuth 180 ± 1°, elevation 54.5–55.8°; night < −30°) | pass |
+| e2e: idle view renders 0 frames; draw calls < 400; triangles < 700 k (low quality) | pass (130 calls, 0.38 M triangles) |
+| e2e: Google satellite ground with the Map Tiles API **mocked** (createSession → session, all tiles requested and loaded, attribution text and Google logo shown, OSM layer hidden) | pass – the real API is untested until a key exists |
+| Visual check (screenshots, software rendering): aerial, Main Block front, top view vs the satellite map, street level at the gate, morning 07:00, dusk 18:30, night 21:00, phone layout with sun panel | done |

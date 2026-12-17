@@ -1,5 +1,7 @@
 export type CampusQuality = 'high' | 'low';
 export type InteriorRef = { id: string; name: string };
+export type SunInfo = { date: Date; live: boolean; azimuth: number; elevation: number };
+export type GoogleGroundStatus = { status: 'loading' | 'ready' | 'error'; attribution?: string; message?: string; tiles?: number };
 export type CampusApi = {
   names: Record<string, string>;
   interiorNames: Record<string, string>;
@@ -14,6 +16,22 @@ export type CampusApi = {
   exitInterior(): void;
   walkKey(k: 'f' | 'b' | 'l' | 'r' | 'run', on: boolean): void;
   getMode(): string;
+  /** street level ("pegman"): default drops at the centre of the current map view */
+  streetView(x?: number, z?: number, yaw?: number): void;
+  exitStreet(): void;
+  /** turn the view so north is up */
+  resetNorth(): void;
+  /** true = 3D (tilted), false = straight down (2D) */
+  setTilt(tilted: boolean): void;
+  /** compass heading of the view in degrees (0 = north) */
+  heading(): number;
+  /** zoom by a distance factor (<1 = in) */
+  zoom(factor: number): void;
+  /** sun for a moment at the campus (Date or ISO string); null = follow the real clock */
+  setSunTime(date: Date | string | null): void;
+  getSun(): SunInfo;
+  setLabels(on: boolean): void;
+  setLabelInsets(insets: { top?: number }): void;
   setCamera(px: number, py: number, pz: number, tx: number, ty: number, tz: number): void;
   stats(): Record<string, unknown>;
   pickAt(x: number, y: number): string | null;
@@ -21,10 +39,18 @@ export type CampusApi = {
   dispose(): void;
 };
 export function createCampus(container: HTMLElement, opts?: {
-  quality?: CampusQuality; hdrUrl?: string;
+  quality?: CampusQuality;
+  /** fixed moment for the sun (default: live, real time at the campus) */
+  sunTime?: Date | string;
+  /** browser key with the Map Tiles API enabled: shows Google satellite imagery as the ground */
+  googleKey?: string;
+  contextUrl?: string;
   onSelect?: (code: string | null, info: { name: string; interiors: InteriorRef[] } | null) => void;
   onTour?: (info: { index: number; total: number; title: string; sub: string | null } | null) => void;
   onMode?: (mode: string) => void;
   onInterior?: (info: InteriorRef | null) => void;
   onProgress?: (p: number, msg: string) => void;
+  onSun?: (info: SunInfo) => void;
+  onHeading?: (deg: number) => void;
+  onGoogle?: (s: GoogleGroundStatus) => void;
 }): Promise<CampusApi>;

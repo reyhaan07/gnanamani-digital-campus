@@ -21,26 +21,41 @@ test('3D campus: views, building selection, interiors, tour and walk', async ({ 
   await expect(page.getByText('ILLUSTRATIVE – NOT THE ACTUAL ROOM')).toBeVisible();
   await expect(viewer).toHaveAttribute('data-mode', 'walk', { timeout: 15_000 });
   await page.getByRole('button', { name: 'Exit to campus' }).click();
-  await expect(page.getByRole('button', { name: 'Top' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Top', exact: true })).toBeVisible();
 
-  // all six required views + ground walk
-  for (const v of ['Front', 'Rear', 'Left side', 'Right side', 'Top', 'Aerial']) {
-    await page.getByRole('button', { name: v, exact: true }).click();
+  // camera views (toolbar), Google-Maps-style controls and street level
+  const toolbar = page.getByRole('toolbar', { name: 'Camera views' });
+  for (const v of ['Main Block', 'From NH 44', 'East side', 'South side', 'Top', 'Aerial']) {
+    await toolbar.getByRole('button', { name: v, exact: true }).click();
     await expect(viewer).toHaveAttribute('data-mode', 'orbit', { timeout: 10_000 });
   }
-  await page.getByRole('button', { name: 'Daylight' }).click();
-  await expect(page.getByRole('button', { name: 'Evening' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^Compass/ }).click();
+  await expect.poll(() => page.evaluate(() => { const h = (window as any).__campus.heading(); return Math.min(h, 360 - h); }), { timeout: 10_000 }).toBeLessThan(1.5);   // north up
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+
+  // real sun: live by default; the panel moves it to a chosen time and back
+  expect(await page.evaluate(() => (window as any).__campus.getSun().live)).toBe(true);
+  await toolbar.getByRole('button', { name: /IST/ }).click();
+  const panel = page.getByRole('group', { name: 'Sun and time of day' });
+  await panel.getByRole('button', { name: 'Sunset' }).click();
+  expect(await page.evaluate(() => (window as any).__campus.getSun().live)).toBe(false);
+  await panel.getByRole('button', { name: 'Now (live)' }).click();
+  expect(await page.evaluate(() => (window as any).__campus.getSun().live)).toBe(true);
+  await panel.getByRole('button', { name: 'Close sun settings' }).click();
 
   await page.getByRole('button', { name: /Guided tour/ }).click();
-  await expect(page.getByText(/Guided tour · 1\/13/)).toBeVisible();
+  await expect(page.getByText(/Guided tour · 1\/9/)).toBeVisible();
   await page.getByRole('button', { name: 'Stop tour' }).click();
 
-  await page.getByRole('button', { name: 'Walk (ground)' }).click();
+  await toolbar.getByRole('button', { name: 'Street level' }).click();
   await expect(viewer).toHaveAttribute('data-mode', 'walk');
+  await page.getByRole('button', { name: 'Exit street level' }).click();
+  await expect(viewer).toHaveAttribute('data-mode', 'orbit', { timeout: 10_000 });
 
   // keyboard-accessible building list
-  await page.getByRole('navigation', { name: 'Buildings' }).getByRole('button', { name: 'Central Library' }).click();
-  await expect(card.getByRole('heading')).toHaveText('Central Library');
+  await page.getByRole('navigation', { name: 'Buildings' }).getByRole('button', { name: 'Gnanamani College of Engineering' }).click();
+  await expect(card.getByRole('heading')).toHaveText('Gnanamani College of Engineering');
+  await expect(page.getByRole('link', { name: '© OpenStreetMap contributors' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -57,6 +72,7 @@ test('3D campus falls back to the video when WebGL is unavailable', async ({ bro
 test('3D campus does no rendering work while the view is still', async ({ page }) => {
   await page.goto('/campus-tour?quality=low');
   await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 240_000 });
+  await page.evaluate(() => (window as any).__campus.setSunTime('2026-12-17T06:30:00Z'));   // fixed sun: no live updates during the check
   await page.waitForTimeout(2000);
   const a = await page.evaluate(() => (window as any).__campus.stats());
   await page.waitForTimeout(3000);
@@ -64,4 +80,42 @@ test('3D campus does no rendering work while the view is still', async ({ page }
   expect(b.frames - a.frames).toBe(0);           // render-on-demand: idle costs nothing
   expect(a.calls).toBeLessThan(400);              // static meshes merged
   expect(a.triangles).toBeLessThan(700_000);
+});
+
+test('3D campus sits in its real surroundings with the real sun', async ({ page }) => {
+  await page.goto('/campus-tour?quality=low');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 240_000 });
+  // map labels from OpenStreetMap and the highway next to the campus
+  await expect(page.getByText('NH 44', { exact: true }).first()).toBeAttached();
+  await expect(page.getByText('Pachal', { exact: true })).toBeAttached();
+  // December solstice, local solar noon (12:15:36 IST): the sun stands due south, ~55° high
+  const sun = await page.evaluate(() => { const c = (window as any).__campus; c.setSunTime('2026-12-21T06:45:36Z'); return c.getSun(); });
+  expect(sun.live).toBe(false);
+  expect(Math.abs(sun.azimuth - 180)).toBeLessThan(1);
+  expect(sun.elevation).toBeGreaterThan(54.5); expect(sun.elevation).toBeLessThan(55.8);
+  // night: the sun is below the horizon
+  expect(await page.evaluate(() => { const c = (window as any).__campus; c.setSunTime('2026-12-21T16:30:00Z'); return c.getSun().elevation; })).toBeLessThan(-30);
+});
+
+test('Google satellite ground: session, tiles and attribution (Map Tiles API mocked)', async ({ page }) => {
+  // The real API needs a key with billing; here every Google request is answered locally to check our side of the integration.
+  const calls: string[] = [];
+  await page.addInitScript(() => { (window as any).__GMAPS_TILES_KEY__ = 'TEST-KEY'; });
+  await page.route('https://tile.googleapis.com/**', async route => {
+    const u = new URL(route.request().url()); calls.push(u.pathname);
+    if (u.pathname === '/v1/createSession') return route.fulfill({ json: { session: 'sess-1', expiry: '9999999999', tileWidth: 256, tileHeight: 256, imageFormat: 'jpeg' }, headers: { 'access-control-allow-origin': '*' } });
+    if (u.pathname.startsWith('/v1/2dtiles/')) return route.fulfill({ path: 'public/media/photos/trail-front-lawn.jpg', headers: { 'access-control-allow-origin': '*', 'content-type': 'image/jpeg' } });
+    if (u.pathname === '/tile/v1/viewport') return route.fulfill({ json: { copyright: 'Imagery ©2026 Test Provider' }, headers: { 'access-control-allow-origin': '*' } });
+    return route.abort();
+  });
+  await page.goto('/campus-tour?quality=low');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 240_000 });
+  await expect(page.getByText('Imagery ©2026 Test Provider')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('img', { name: 'Google' })).toBeAttached();
+  expect(calls[0]).toBe('/v1/createSession');
+  await expect.poll(() => page.evaluate(() => (window as any).__campus.stats().google?.loaded ?? 0), { timeout: 60_000 }).toBeGreaterThan(20);
+  const st = await page.evaluate(() => (window as any).__campus.stats());
+  expect(st.google.failed).toBe(0);
+  expect(st.osmVisible).toBe(false);               // OSM roads/buildings give way to the imagery
+  expect(calls.filter(c => c.startsWith('/v1/2dtiles/')).length).toBe(st.google.total);
 });

@@ -20,3 +20,14 @@ Each building is created through `addBuilding(id, …)` in `engine.js`, keyed by
 - Static meshes are merged per material inside each building group (picking still works) and globally for scenery.
 - Interiors are constructed on first entry.
 - Main Block geometry follows the aerial photograph supplied by the college; other blocks are still approximate until photographs or plans arrive.
+
+## Geographic frame and data (17 Dec 2026)
+- **Frame** (`src/campus/geo.js`): origin at the Google Maps pin "Gnyanamani Educational Institutions – Main Block", 11.42024 N, 78.15765 E. 1 unit = 1 m, +x east, +z south, +y up. `toLocal(lat, lon)` / `toLatLon(x, z)` use WGS84 metres-per-degree at the origin (error < 1 m within 10 km).
+- **Campus layout** (`engine.js`, section "campus buildings"): positions and orientations read from the Google satellite view at zoom 18–20 (as a visual reference only; no imagery is copied into the model). Six footprints come from OpenStreetMap and are shifted +12 m east / +10 m south onto the imagery (`OFF`). Campus roads (`CROADS`) are approximate. Replace both with the college's site plan when it arrives.
+- **Surroundings** (`public/campus/osm-context.json`, built by `src/campus/context.js`): OpenStreetMap extract (bbox 78.1350,11.3990 – 78.1800,11.4420), © OpenStreetMap contributors, ODbL 1.0 – attribution is shown in the viewer. Field patchwork, plantation rows and village houses are procedural and placed only where the map shows farmland or a village.
+- **Sun** (`geo.js → sunPosition`): NOAA/Meeus equations with refraction, checked against solstice noon elevations and sunrise/sunset azimuths (tests/unit/geo.test.ts). The viewer follows the real IST clock by default; `setSunTime(date)` fixes it.
+- **Shadows**: one 4096 px (high) shadow map over the campus (±345 m around 100 E, 62 S), re-rendered only when the sun moves (≤ once a minute in live mode).
+- **Google satellite ground** (`src/campus/google.js`, optional): Map Tiles API 2D satellite tiles in three rings (z13 ±6 km, z15 ±2.4 km, z17 ±520 m, ~50 tiles per visit) on the flat ground, mostly self-lit so the imagery's own light is kept. Needs `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`; shows the Google logo and the attribution returned by `tile/v1/viewport`. Photorealistic 3D Tiles were not used because Google has no 3D buildings here (checked in Google Earth).
+
+## Navigation
+Map mode uses three's `MapControls` (pan with left drag, rotate/tilt with right drag or Ctrl/Shift + drag, zoom to cursor, arrow keys when the canvas has focus) plus compass, 2D/3D and zoom buttons. Street level drops the camera to 1.7 m at the centre of the view; drag to look, click the ground to walk there, W A S D to move.
