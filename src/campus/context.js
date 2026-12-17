@@ -9,6 +9,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export const FAR = 6000;   // half-size of the ground plane / far texture, metres
 
+/** a repeating canvas pattern drawn once (far cheaper than thousands of individual draws) */
+export function tilePattern(g, n, draw) { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return g.createPattern(c, 'repeat'); }
+
 export function pointInPoly(x, z, p) {
   let ins = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
@@ -122,24 +125,27 @@ const FIELD_COL = { dry: ['#b7a27c', '#ad9874', '#c1ad86'], fallow: ['#9c8c66', 
 export function paintFar(g, size, data, cells, rnd) {
   const k = size / (2 * FAR), P = (x, z) => [(x + FAR) * k, (z + FAR) * k];
   g.fillStyle = '#a39370'; g.fillRect(0, 0, size, size);
+  const grove = tilePattern(g, 3, (t) => { t.fillStyle = 'rgba(38,58,28,0.6)'; t.fillRect(0, 0, 2, 2); });
   for (const c of cells) {
     const cols = FIELD_COL[c.type]; g.fillStyle = cols[(rnd() * cols.length) | 0];
     const [x0, z0] = P(c.x0, c.z0), [x1, z1] = P(c.x1, c.z1); g.fillRect(x0, z0, x1 - x0 + 0.6, z1 - z0 + 0.6);
-    if (c.type === 'grove') { g.fillStyle = 'rgba(38,58,28,0.55)'; for (let x = x0 + 0.6; x < x1; x += 1.4) for (let z = z0 + 0.6; z < z1; z += 1.4) g.fillRect(x, z, 1, 1); }
-    if (c.type === 'scrub' || c.type === 'fallow') { g.fillStyle = 'rgba(52,70,34,0.45)'; for (let i = 0; i < 4; i++) g.fillRect(x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0), 1.3, 1.3); }
+    if (c.type === 'grove') { g.fillStyle = grove; g.fillRect(x0, z0, x1 - x0, z1 - z0); }
+    else if (c.type === 'scrub' && rnd() < 0.7) { g.fillStyle = 'rgba(52,70,34,0.45)'; g.fillRect(x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0), 1.5, 1.5); }
   }
-  g.strokeStyle = 'rgba(90,75,50,0.35)'; g.lineWidth = 0.6;
-  for (let i = 0; i < cells.length; i += 2) { const c = cells[i]; const [x0, z0] = P(c.x0, c.z0), [x1, z1] = P(c.x1, c.z1); g.strokeRect(x0, z0, x1 - x0, z1 - z0); }
-  // scattered trees across the countryside
-  for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${38 + rnd() * 20 | 0},${58 + rnd() * 25 | 0},${26 + rnd() * 12 | 0},${0.5 + rnd() * 0.4})`; const s = 0.8 + rnd() * 1.6; g.beginPath(); g.arc(rnd() * size, rnd() * size, s, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(90,75,50,0.35)'; g.lineWidth = 0.6; g.beginPath();
+  for (let i = 0; i < cells.length; i += 2) { const c = cells[i]; const [x0, z0] = P(c.x0, c.z0), [x1, z1] = P(c.x1, c.z1); g.rect(x0, z0, x1 - x0, z1 - z0); }
+  g.stroke();
+  // scattered trees across the countryside (one pre-drawn speckle tile, repeated)
+  g.fillStyle = tilePattern(g, 256, (t, n) => { for (let i = 0; i < 420; i++) { t.fillStyle = `rgba(${38 + rnd() * 20 | 0},${58 + rnd() * 25 | 0},${26 + rnd() * 12 | 0},${0.5 + rnd() * 0.4})`; const s = 1 + rnd() * 2; t.fillRect(rnd() * n, rnd() * n, s, s); } });
+  g.fillRect(0, 0, size, size);
   // mapped land use
   const poly = (p, fill) => { g.beginPath(); p.forEach(([x, z], i) => { const [u, v] = P(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.closePath(); g.fillStyle = fill; g.fill(); };
   const AC = { residential: '#a8a191', industrial: '#a29d95', college: '#a9a48a', school: '#aaa48c', education: '#a9a48a', hospital: '#aba796',
     bus_station: '#9e9d98', greenfield: '#8f9a5e', playground: '#8f9a5e', pitch: '#7d9a4f', grassland: '#8f9a5e' };
   for (const a of data.areas) poly(a.p, AC[a.k] || '#a39a80');
   for (const a of data.areas) if (a.k === 'residential') { // rooftops speckle
-    const xs = a.p.map(p => p[0]), zs = a.p.map(p => p[1]);
-    for (let i = 0; i < 900; i++) { const x = Math.min(...xs) + rnd() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rnd() * (Math.max(...zs) - Math.min(...zs));
+    const xs = a.p.map(p => p[0]), zs = a.p.map(p => p[1]), mx = Math.min(...xs), wx = Math.max(...xs) - mx, mz = Math.min(...zs), wz = Math.max(...zs) - mz;
+    for (let i = 0; i < 700; i++) { const x = mx + rnd() * wx, z = mz + rnd() * wz;
       if (!pointInPoly(x, z, a.p)) continue; const [u, v] = P(x, z); g.fillStyle = ['#d9d2c4', '#c9b9a0', '#b8735a', '#e4e0d6'][(rnd() * 4) | 0]; g.fillRect(u, v, 1.4, 1.4); } }
   // roads and railway as lines (the 3D ribbons cover the near ones)
   g.lineCap = 'round'; g.lineJoin = 'round';

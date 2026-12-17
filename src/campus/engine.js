@@ -11,7 +11,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { sunPosition, sunVector, istParts, istToDate } from './geo.js';
-import { FAR, pointInPoly, distToPolyline, ribbon, ROAD_W, roadGeometries, osmBuildingGeometry, fieldCells, paintFar, villageHouses, contextLabels } from './context.js';
+import { FAR, tilePattern, pointInPoly, distToPolyline, ribbon, ROAD_W, roadGeometries, osmBuildingGeometry, fieldCells, paintFar, villageHouses, contextLabels } from './context.js';
 import { N8AOPass } from 'n8ao';
 
 export async function createCampus(container, opts = {}) {
@@ -276,9 +276,11 @@ function paintNear(g, size) {
     if (c.type === 'plots') { g.strokeStyle = 'rgba(235,225,200,0.55)'; g.lineWidth = 0.35 * k; for (let x = c.x0; x < c.x1; x += 12) { const [u] = P(x, 0); g.beginPath(); g.moveTo(u, z0); g.lineTo(u, z1); g.stroke(); } for (let z = c.z0; z < c.z1; z += 18) { const [, v] = P(0, z); g.beginPath(); g.moveTo(x0, v); g.lineTo(x1, v); g.stroke(); } }
     g.strokeStyle = 'rgba(80,66,44,0.35)'; g.lineWidth = 0.6 * k; g.strokeRect(x0, z0, x1 - x0, z1 - z0);
   }
-  for (let i = 0; i < 90000; i++) { const v = r2(); g.fillStyle = v < 0.4 ? `rgba(70,60,35,${0.03 + r2() * 0.06})` : v < 0.8 ? `rgba(240,225,190,${0.03 + r2() * 0.05})` : `rgba(60,85,40,${0.05 + r2() * 0.08})`; g.fillRect(r2() * size, r2() * size, 1 + r2() * 2.5, 1 + r2() * 2.5); }
+  g.fillStyle = tilePattern(g, 512, (t, n) => { for (let i = 0; i < 1400; i++) { const v = r2(); t.fillStyle = v < 0.4 ? `rgba(70,60,35,${0.03 + r2() * 0.06})` : v < 0.8 ? `rgba(240,225,190,${0.03 + r2() * 0.05})` : `rgba(60,85,40,${0.05 + r2() * 0.08})`; t.fillRect(r2() * n, r2() * n, 1 + r2() * 2.5, 1 + r2() * 2.5); } });
+  g.fillRect(0, 0, size, size);
   poly(CAMPUS, '#86805a');                                       // campus ground: leaf litter and grass under the trees
-  for (let i = 0; i < 26000; i++) { const x = -130 + r2() * 470, z = -250 + r2() * 620; if (!inCampus(x, z)) continue; const [u, v] = P(x, z); g.fillStyle = r2() < 0.5 ? 'rgba(98,112,58,0.35)' : 'rgba(150,135,95,0.3)'; g.fillRect(u, v, 2 + r2() * 4, 2 + r2() * 4); }
+  g.save(); g.beginPath(); CAMPUS.forEach(([x, z], i) => { const [u, v] = P(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.closePath(); g.clip();
+  g.fillStyle = tilePattern(g, 256, (t, n) => { for (let i = 0; i < 700; i++) { t.fillStyle = r2() < 0.5 ? 'rgba(98,112,58,0.35)' : 'rgba(150,135,95,0.3)'; t.fillRect(r2() * n, r2() * n, 2 + r2() * 4, 2 + r2() * 4); } }); g.fillRect(0, 0, size, size); g.restore();
   poly([[95, -127], [195, -127], [195, -32], [95, -32]], '#c3ad86');            // open playground north-east of the Main Block
   poly([[-112, -186], [-66, -186], [-66, -128], [-112, -128]], '#ab9d82');      // frontage parking (gravel)
   ell(132, 290, 61, 58, '#b8a07a'); ell(132, 290, 48, 45, '#ab9670');           // sports ground (oval)
@@ -288,7 +290,7 @@ function paintNear(g, size) {
   for (let i = 0; i < 3000; i++) { const x = -30 + r2() * 100, z = -24 + r2() * 26; if (!pointInPoly(x, z, [[-36, -24], [62, -18], [72, -6], [36, 2], [-6, -1], [-24, -10]])) continue; const [u, v] = P(x, z); g.fillStyle = r2() < 0.5 ? 'rgba(60,95,30,0.35)' : 'rgba(140,170,80,0.3)'; g.fillRect(u, v, 1.5, 3); }
   for (const r of OSM.roads) { const w = ROAD_W[r.k]; if (w) line(r.p, w + 3.5, 'rgba(176,160,126,0.9)'); }   // dusty verges
   for (const [pts, w] of CROADS) line(pts, w + 3, 'rgba(176,160,126,0.9)');
-  for (const [x, z, s] of treeSpots) { const [u, v] = P(x, z); g.fillStyle = 'rgba(40,52,26,0.32)'; g.beginPath(); g.arc(u, v, s * 4.2 * k, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(40,52,26,0.32)'; for (const [x, z, s] of treeSpots) { if (x < NEAR.x0 || z < NEAR.z0 || x > NEAR.x0 + NEAR.size || z > NEAR.z0 + NEAR.size) continue; const [u, v] = P(x, z); g.beginPath(); g.arc(u, v, s * 4.2 * k, 0, 7); g.fill(); }
 }
 const groundMat = new THREE.MeshStandardMaterial({ map: farTex, roughness: 1 });
 const groundU = { nearMap: { value: null }, nearRect: { value: new THREE.Vector4(NEAR.x0, NEAR.z0, NEAR.size, NEAR.size) } };
@@ -600,9 +602,11 @@ const traffic=[];  // (moving highway traffic removed)
 
 report(0.45, 'Planting trees');
 // ---------- vegetation ----------
-// keep trees off building faces, roads and open grounds
+// keep trees off building faces, roads and open grounds (road segments bucketed in a 40 m grid)
+const RGRID=new Map(),RC=40;for(const sg of roads){const m=sg[4]/2+10;for(let ix=Math.floor((Math.min(sg[0],sg[2])-m)/RC);ix<=Math.floor((Math.max(sg[0],sg[2])+m)/RC);ix++)for(let iz=Math.floor((Math.min(sg[1],sg[3])-m)/RC);iz<=Math.floor((Math.max(sg[1],sg[3])+m)/RC);iz++){const key=ix*100003+iz;let a=RGRID.get(key);if(!a)RGRID.set(key,a=[]);a.push(sg);}}
+const NOROADS=[];
 function blocked(x,z,pd=0){for(const[fx,fz,hw,hd] of footprints)if(Math.abs(x-fx)<hw+pd&&Math.abs(z-fz)<hd+pd)return true;
-  for(const[x1,z1,x2,z2,wd] of roads){const m=wd/2+4+pd;if(x<Math.min(x1,x2)-m||x>Math.max(x1,x2)+m||z<Math.min(z1,z2)-m||z>Math.max(z1,z2)+m)continue;
+  for(const[x1,z1,x2,z2,wd] of (RGRID.get(Math.floor(x/RC)*100003+Math.floor(z/RC))||NOROADS)){const m=wd/2+4+pd;if(x<Math.min(x1,x2)-m||x>Math.max(x1,x2)+m||z<Math.min(z1,z2)-m||z>Math.max(z1,z2)+m)continue;
     const dx=x2-x1,dz=z2-z1,L2=dx*dx+dz*dz||1;let t=((x-x1)*dx+(z-z1)*dz)/L2;t=clamp(t,0,1);if(Math.hypot(x-(x1+dx*t),z-(z1+dz*t))<wd/2+3+pd)return true;}return false;}
 T('buildings+roads');
 const round=[],ashoka=[],palms=[],hedges=[],flowers=[],farmPalms=[];

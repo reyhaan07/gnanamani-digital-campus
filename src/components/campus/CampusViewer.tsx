@@ -89,7 +89,7 @@ export default function CampusViewer({ buildings, departments }: Props) {
       <img src="/media/hero-poster.jpg" alt="Aerial view of the campus model" className="absolute inset-0 h-full w-full object-cover opacity-50" />
       <div className="relative max-w-md p-6 text-center">
         <p className="text-lg font-bold">The interactive 3D campus could not start on this device.</p>
-        <p className="mt-2 text-sm text-slate-200">Watch the guided video tour instead. It shows the same campus model.</p>
+        <p className="mt-2 text-sm text-slate-200">Watch the guided video tour instead. It shows an earlier version of the campus model.</p>
         <a href="#video" className="mt-4 inline-block rounded-full bg-gold-500 px-5 py-2 text-sm font-semibold text-navy-950">Watch the video tour</a>
       </div>
     </div>);
