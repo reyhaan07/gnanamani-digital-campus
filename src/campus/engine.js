@@ -1246,6 +1246,129 @@ function occluded(L, dist) {
   return occRay.intersectObjects(pickables, true).length > 0;
 }
 const clock = new THREE.Clock();
+// ---- campus navigation ("game" directions): road graph → shortest path → glowing arrow trail, beacon, turn-by-turn, auto-walk ----
+const NAV = (() => {
+  const nodes = [], adj = [], segs = [];
+  const node = (x, z) => { let i = nodes.findIndex(n => Math.hypot(n[0] - x, n[1] - z) < 3); if (i < 0) { i = nodes.length; nodes.push([x, z]); adj.push([]); } return i; };
+  const link = (a, b) => { if (a === b) return; const d = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]); adj[a].push([b, d]); adj[b].push([a, d]); };
+  const roadOf = [];
+  CROADS.forEach(([pts], r) => { let p = node(...pts[0]); roadOf[p] ??= r; for (let i = 1; i < pts.length; i++) { const q = node(...pts[i]); roadOf[q] ??= r; link(p, q); segs.push([p, q]); p = q; } });
+  // join loose road ends to the nearest other road within 50 m
+  nodes.forEach((n, i) => { if (adj[i].length !== 1) return; let best = -1, bd = 50; nodes.forEach((m, j) => { if (roadOf[j] === roadOf[i]) return; const d = Math.hypot(n[0] - m[0], n[1] - m[1]); if (d < bd) { bd = d; best = j; } }); if (best >= 0) { link(i, best); segs.push([i, best]); } });
+  return { nodes, adj, segs };
+})();
+function navSnap(x, z) {
+  let best = null;
+  for (const [a, b] of NAV.segs) { const [x1, z1] = NAV.nodes[a], [x2, z2] = NAV.nodes[b], dx = x2 - x1, dz = z2 - z1, L2 = dx * dx + dz * dz || 1;
+    const t = clamp(((x - x1) * dx + (z - z1) * dz) / L2, 0, 1), px = x1 + dx * t, pz = z1 + dz * t, d = Math.hypot(x - px, z - pz);
+    if (!best || d < best.d) best = { a, b, px, pz, d }; }
+  return best;
+}
+function navRoute(from, to) {
+  const s = navSnap(...from), e = navSnap(...to); if (!s || !e) return null;
+  const N = NAV.nodes.length, P = [...NAV.nodes, [s.px, s.pz], [e.px, e.pz]];
+  const extra = new Map([[N, []], [N + 1, []]]);
+  const add = (i, j) => { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]); (extra.get(i) || extra.set(i, []).get(i)).push([j, d]); (extra.get(j) || extra.set(j, []).get(j)).push([i, d]); };
+  add(N, s.a); add(N, s.b); add(N + 1, e.a); add(N + 1, e.b);
+  if ((s.a === e.a && s.b === e.b) || (s.a === e.b && s.b === e.a)) add(N, N + 1);
+  const dist = new Float64Array(N + 2).fill(Infinity), prev = new Int32Array(N + 2).fill(-1), done = new Uint8Array(N + 2); dist[N] = 0;
+  for (;;) { let u = -1, bd = Infinity; for (let i = 0; i < N + 2; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; u = i; } if (u < 0 || u === N + 1) break; done[u] = 1;
+    for (const [v, w] of [...(NAV.adj[u] || []), ...(extra.get(u) || [])]) if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; } }
+  if (!isFinite(dist[N + 1])) return null;
+  const idx = []; for (let v = N + 1; v >= 0; v = prev[v]) { idx.push(v); if (v === N) break; } idx.reverse();
+  const pts = []; const push = p => { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - p[0], l[1] - p[1]) > 0.5) pts.push([p[0], p[1]]); };
+  if (s.d > 2) push(from); idx.forEach(i => push(P[i])); if (e.d > 2) push([e.px + (to[0] - e.px) * Math.min(1, 6 / e.d), e.pz + (to[1] - e.pz) * Math.min(1, 6 / e.d)]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, length: cum[cum.length - 1] };
+}
+// destinations: every modelled building plus open places
+const PLACES = { gate: ['Main entrance (NH 44)', -103, -115.5], sports: ['Sports ground', 132, 290], playground: ['Playground', 145, -80], lawns: ['Lawns in front of the Main Block', 14, -14], parking: ['Bus and car parking', -90, -160] };
+function destPoint(id) {
+  if (PLACES[id]) return { name: PLACES[id][0], x: PLACES[id][1], z: PLACES[id][2] };
+  const gs = groupsByCode[id]; if (!gs) return null; const b = new THREE.Box3(); gs.forEach(g => b.expandByObject(g)); const c = b.getCenter(new THREE.Vector3());
+  return { name: NAMES[id] || id, x: c.x, z: c.z, top: b.max.y };
+}
+const destinations = () => [...Object.keys(PLACES).map(k => ({ id: k, name: PLACES[k][0] })), ...Object.keys(groupsByCode).filter(c => NAMES[c]).map(c => ({ id: c, name: NAMES[c] }))];
+// visuals: scrolling chevron trail + beacon
+const chevTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,180,255,0.35)'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(14, 44); g.lineTo(32, 22); g.lineTo(50, 44); g.stroke();
+  g.fillStyle = 'rgba(0,120,255,0.9)'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); });
+const chevMat = new THREE.MeshBasicMaterial({ map: chevTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, toneMapped: false, fog: false });
+const navGroup = new THREE.Group(); navGroup.userData.noMerge = true; scene.add(navGroup);
+const beacon = new THREE.Group(); navGroup.add(beacon);
+{ const col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 90, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  col.position.y = 45; beacon.add(col);
+  const pin = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffb000, toneMapped: false })); pin.rotation.x = Math.PI; pin.name = 'pin'; beacon.add(pin);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.5, 5, 40), new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; ring.name = 'ring'; beacon.add(ring); }
+navGroup.visible = false;
+const nav = { route: null, trail: null, dest: null, auto: false, s: 0, arrived: false, startT: 0, lastEmit: 0 };
+function navPos() { return state.mode === 'walk' && !state.interior ? [camera.position.x, camera.position.z] : [controls.target.x, controls.target.z]; }
+function startNav(toId, fromId = 'here') {
+  const d = destPoint(toId); if (!d) return null;
+  const f = fromId === 'here' ? navPos() : (() => { const p = destPoint(fromId); return p ? [p.x, p.z] : navPos(); })();
+  const r = navRoute(f, [d.x, d.z]); if (!r) return null;
+  clearNav(false);
+  nav.route = r; nav.dest = { ...d, id: toId }; nav.s = 0; nav.arrived = false; nav.startT = clock.elapsedTime;
+  nav.trail = new THREE.Mesh(ribbon(r.pts, 3.2, 0.3, 3), chevMat); nav.trail.renderOrder = 2; navGroup.add(nav.trail);
+  const end = r.pts[r.pts.length - 1]; beacon.position.set(end[0], 0, end[1]); navGroup.visible = true;
+  if (fromId !== 'here') { if (state.mode === 'walk') camera.position.set(r.pts[0][0], walk.y, r.pts[0][1]); }
+  if (state.mode !== 'walk') {   // overview of the whole route, then the player can press "Walk me there"
+    const xs = r.pts.map(p => p[0]), zs = r.pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2, span = Math.max(80, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+    flyTo(V(cx, span * 1.1, cz + span * 0.75), V(cx, 0, cz), 1.4, () => setMode('orbit'));
+  }
+  emitNav(true); return { name: d.name, length: r.length };
+}
+function clearNav(emitIt = true) { if (nav.trail) { navGroup.remove(nav.trail); nav.trail.geometry.dispose(); nav.trail = null; } nav.route = null; nav.auto = false; navGroup.visible = false; invalidate(); if (emitIt) emit('onNav', null); }
+function navPointAt(s) { const r = nav.route; s = clamp(s, 0, r.length); let i = 1; while (i < r.cum.length - 1 && r.cum[i] < s) i++; const t = (s - r.cum[i - 1]) / ((r.cum[i] - r.cum[i - 1]) || 1); const a = r.pts[i - 1], b = r.pts[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, i]; }
+function navProgress(x, z) {   // nearest arc length on the route
+  const r = nav.route; let best = { d: Infinity, s: 0 };
+  for (let i = 1; i < r.pts.length; i++) { const [x1, z1] = r.pts[i - 1], [x2, z2] = r.pts[i], dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1, t = clamp(((x - x1) * dx + (z - z1) * dz) / (L * L), 0, 1), d = Math.hypot(x - x1 - dx * t, z - z1 - dz * t); if (d < best.d) best = { d, s: r.cum[i - 1] + t * L }; }
+  return best;
+}
+function nextTurn(s) {   // first bend of more than 30° ahead of arc length s
+  const r = nav.route;
+  for (let i = 1; i < r.pts.length - 1; i++) { if (r.cum[i] <= s + 1) continue;
+    const a = [r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]], b = [r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1]];
+    const ang = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) * 180 / Math.PI;
+    if (Math.abs(ang) > 30) return { dir: ang > 0 ? 'right' : 'left', sharp: Math.abs(ang) > 100, in: r.cum[i] - s }; }
+  return null;
+}
+function emitNav(force) {
+  if (!nav.route) return; const now = performance.now(); if (!force && now - nav.lastEmit < 200) return; nav.lastEmit = now;
+  const left = Math.max(0, nav.route.length - nav.s);
+  emit('onNav', { to: nav.dest.name, id: nav.dest.id, total: nav.route.length, remaining: left, eta: left / 1.3, turn: nextTurn(nav.s), auto: nav.auto, arrived: nav.arrived, walking: state.mode === 'walk', elapsed: clock.elapsedTime - nav.startT });
+}
+function navWalk(on) {
+  if (!nav.route) return; nav.auto = !!on;
+  if (on) { const p = state.mode === 'walk' ? navProgress(camera.position.x, camera.position.z) : { d: 99, s: 0 };
+    nav.s = p.d < 15 ? p.s : 0; const [x, z] = navPointAt(nav.s); const [ax, az] = navPointAt(nav.s + 6);
+    if (state.mode !== 'walk' || p.d >= 15) streetView(x, z, Math.atan2(-(ax - x), -(az - z))); nav.arrived = false; }
+  emitNav(true); invalidate();
+}
+let navLast = performance.now();
+function navStep(dt, t) {   // called every frame while a route exists
+  const now = performance.now(); nav.rdt = (now - navLast) / 1000; navLast = now;
+  if (!nav.route) return false;
+  chevTex.offset.y -= dt * 1.6;
+  const pin = beacon.getObjectByName('pin'), ring = beacon.getObjectByName('ring'); pin.position.y = 9 + Math.sin(t * 3) * 1.2; pin.rotation.y += dt * 2; const k = 1 + (t * 0.8 % 1) * 1.5; ring.scale.set(k, k, 1); ring.material.opacity = 0.9 * (1 - (t * 0.8 % 1));
+  if (state.mode === 'walk' && !state.interior) {
+    if (walk.keys.size && nav.auto) { nav.auto = false; emitNav(true); }
+    if (nav.auto && !nav.arrived) {
+      nav.s = Math.min(nav.route.length, nav.s + Math.min(nav.rdt, 0.5) * 4.2);   // real time, so slow devices still walk at the same speed       // brisk walk, a little faster than real life
+      const [x, z] = navPointAt(nav.s), [ax, az] = navPointAt(nav.s + 7);
+      camera.position.x = x; camera.position.z = z;
+      let want = Math.atan2(-(ax - x), -(az - z)), dy = want - walk.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); walk.yaw += dy * Math.min(1, dt * 3);
+    } else {
+      const p = navProgress(camera.position.x, camera.position.z);
+      if (p.d > 25 && !nav.arrived) { const id = nav.dest.id; startNav(id, 'here'); return true; }   // wandered off: find a new way
+      nav.s = Math.max(nav.s, p.s);
+    }
+    const end = nav.route.pts[nav.route.pts.length - 1];
+    if (!nav.arrived && Math.hypot(camera.position.x - end[0], camera.position.z - end[1]) < 7) { nav.arrived = true; nav.auto = false; emitNav(true); }
+  }
+  emitNav(false); return true;
+}
+
 let raf = 0, lastTourIdx = -1, lastYaw = 0, lastPitch = 0;
 function invalidate() { dirty = Math.max(dirty, 1); refined = false; lastChange = performance.now(); }
 controls.addEventListener('change', invalidate);
@@ -1283,6 +1406,7 @@ function step() {
       walk.pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
     }
   }
+  if (navStep(dt, t)) moving = true;
   if (state.mode === 'walk') {
     camera.rotation.order = 'YXZ'; camera.rotation.set(walk.pitch, walk.yaw, 0);
     if (walk.yaw !== lastYaw || walk.pitch !== lastPitch) { lastYaw = walk.yaw; lastPitch = walk.pitch; moving = true; }
@@ -1332,6 +1456,8 @@ return {
   setView, focusBuilding, select, setEvening, startTour, stopTour, enterInterior, exitInterior,
   walkKey: (k, on) => { on ? walk.keys.add(k) : walk.keys.delete(k); },
   getMode: () => state.mode,
+  /** directions: route from 'here' (or a destination id) to a building code or place id; draws the trail */
+  navigate: (to, from) => startNav(to, from), navWalk, clearNav: () => clearNav(true), destinations,
   streetView: (x, z, yaw) => streetView(x, z, yaw), exitStreet, resetNorth, setTilt, heading, zoom,
   /** sun for a moment (Date or ISO string) at the campus; null = follow the real clock */
   setSunTime: d => setSunTime(d ? new Date(d) : null),

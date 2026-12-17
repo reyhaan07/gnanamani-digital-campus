@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CampusApi, CampusQuality, ImageryStatus, InteriorRef, SunInfo } from '@/campus/engine';
+import type { CampusApi, CampusQuality, ImageryStatus, InteriorRef, NavInfo, SunInfo } from '@/campus/engine';
 import { compass, formatIST, istParts, istToDate } from '@/campus/geo';
 import type { Building, Department } from '@/lib/types';
 
@@ -37,6 +37,11 @@ export default function CampusViewer({ buildings, departments }: Props) {
   const [headingDeg, setHeadingDeg] = useState(0);
   const [tilted, setTilted] = useState(true);
   const [imagery, setImagery] = useState<ImageryStatus | null>(null);
+  const [nav, setNav] = useState<NavInfo | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const [dests, setDests] = useState<{ id: string; name: string }[]>([]);
+  const [navTo, setNavTo] = useState('');
+  const [navFrom, setNavFrom] = useState('here');
 
   useEffect(() => { setQuality(webglOK() ? autoQuality() : null); if (!webglOK()) setStatus('failed'); }, []);
   // keep map labels out from under the toolbar (it wraps to several rows on phones)
@@ -61,10 +66,10 @@ export default function CampusViewer({ buildings, departments }: Props) {
           onProgress: (p, m) => setProgress([p, m]),
           onSelect: (code, info) => setSelected(code && info ? { code, ...info } : null),
           onTour: setTour, onMode: setMode, onInterior: setInterior,
-          onSun: setSun, onHeading: setHeadingDeg, onImagery: setImagery,
+          onSun: setSun, onHeading: setHeadingDeg, onImagery: setImagery, onNav: setNav,
         });
         if (disposed) { local.dispose(); return; }
-        api.current = local; setNames(local.names); setSun(local.getSun()); setStatus('ready');
+        api.current = local; setNames(local.names); setDests(local.destinations()); setSun(local.getSun()); setStatus('ready');
         (window as unknown as { __campus?: CampusApi }).__campus = local;   // used by e2e tests
       } catch (e) { console.error('3D campus failed to start', e); if (!disposed) setStatus('failed'); }
     })();
@@ -120,11 +125,53 @@ export default function CampusViewer({ buildings, departments }: Props) {
             {VIEW_LABELS.map(([v, l]) => <button key={v} onClick={() => api.current?.setView(v)} className={`${chip} bg-black/45 hover:bg-black/65`}>{l}</button>)}
             {street ? <button onClick={() => api.current?.exitStreet()} className={`${chip} bg-gold-500 text-navy-950`}>Exit street level</button>
               : <button onClick={() => api.current?.streetView()} className={`${chip} bg-black/45 hover:bg-black/65`} title="Drop to eye level at the centre of the view">Street level</button>}
-            <button onClick={() => setSunOpen(o => !o)} aria-expanded={sunOpen} aria-controls="sun-panel" className={`${chip} ${sun?.live ? 'bg-black/45 hover:bg-black/65' : 'bg-gold-500 text-navy-950'}`} title="Sun position for a date and time">☀ {sunLabel}</button>
+            <button onClick={() => { setNavOpen(o => !o); setSunOpen(false); }} aria-expanded={navOpen} aria-controls="nav-panel" className={`${chip} bg-blue-600 hover:bg-blue-500`}>➤ Directions</button>
+            <button onClick={() => { setSunOpen(o => !o); setNavOpen(false); }} aria-expanded={sunOpen} aria-controls="sun-panel" className={`${chip} ${sun?.live ? 'bg-black/45 hover:bg-black/65' : 'bg-gold-500 text-navy-950'}`} title="Sun position for a date and time">☀ {sunLabel}</button>
             {mode === 'tour' ? <button onClick={() => api.current?.stopTour()} className={`${chip} bg-red-600`}>Stop tour</button>
               : <button onClick={() => api.current?.startTour()} className={`${chip} bg-gold-500 text-navy-950`}>▶ Guided tour</button>}
             <button onClick={() => setQuality(q => (q === 'high' ? 'low' : 'high'))} className={`${chip} bg-black/45 hover:bg-black/65`} title="Switch rendering quality">Quality: {quality}</button>
           </div>
+
+          {navOpen && (
+            <div id="nav-panel" className="absolute left-3 top-14 z-10 w-[min(22rem,calc(100%-1.5rem))] rounded-2xl bg-white p-4 text-slate-800 shadow-xl" role="group" aria-label="Directions">
+              <div className="flex items-center justify-between"><p className="text-sm font-bold">Where do you want to go?</p>
+                <button onClick={() => setNavOpen(false)} aria-label="Close directions" className="rounded-full px-2 text-slate-500 hover:bg-slate-100">✕</button></div>
+              <label className="mt-3 block text-xs font-semibold text-slate-600" htmlFor="nav-from">From</label>
+              <select id="nav-from" value={navFrom} onChange={e => setNavFrom(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                <option value="here">{mode === 'walk' ? 'Where I am standing' : 'Centre of the view'}</option>
+                {dests.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+              <label className="mt-3 block text-xs font-semibold text-slate-600" htmlFor="nav-to">To</label>
+              <select id="nav-to" value={navTo} onChange={e => setNavTo(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                <option value="">Choose a destination…</option>
+                {dests.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+              <div className="mt-4 flex gap-2">
+                <button disabled={!navTo} onClick={() => { if (api.current?.navigate(navTo, navFrom)) setNavOpen(false); }} className="flex-1 rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold hover:bg-slate-200 disabled:opacity-40">Show route</button>
+                <button disabled={!navTo} onClick={() => { if (api.current?.navigate(navTo, navFrom)) { api.current.navWalk(true); setNavOpen(false); } }} className="flex-1 rounded-full bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-40">Walk me there ▶</button>
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500">Follow the blue arrows to the gold beacon. Routes use the campus roads, which are approximate.</p>
+            </div>)}
+
+          {nav && (
+            <div className="absolute left-1/2 top-14 z-10 w-[min(26rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl bg-blue-700/95 p-3 text-white shadow-xl" role="status" aria-live="polite" data-testid="nav-hud">
+              {nav.arrived ? (
+                <div className="text-center"><p className="text-2xl">🏁</p><p className="font-display text-lg font-bold">You have arrived!</p>
+                  <p className="text-sm text-blue-100">{nav.to} · {Math.round(nav.total)} m in {Math.max(1, Math.round(nav.elapsed))} s</p></div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/15 text-2xl" aria-hidden>{!nav.turn || nav.turn.in > 60 ? '⬆' : nav.turn.dir === 'left' ? (nav.turn.sharp ? '↶' : '⬅') : (nav.turn.sharp ? '↷' : '➡')}</span>
+                  <div className="min-w-0">
+                    <p className="font-bold">{!nav.turn || nav.turn.in > 60 ? 'Go straight' : `Turn ${nav.turn.dir} in ${Math.round(nav.turn.in)} m`}</p>
+                    <p className="truncate text-xs text-blue-100">To {nav.to} · {Math.round(nav.remaining)} m · {Math.max(1, Math.round(nav.eta / 60))} min walk</p>
+                  </div>
+                </div>)}
+              <div className="mt-2 h-1.5 overflow-hidden rounded bg-white/20"><div className="h-full bg-amber-300 transition-all" style={{ width: `${Math.min(100, (1 - nav.remaining / Math.max(1, nav.total)) * 100)}%` }} /></div>
+              <div className="mt-2 flex justify-end gap-2">
+                {!nav.arrived && <button onClick={() => api.current?.navWalk(!nav.auto)} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-800">{nav.auto ? '❚❚ Pause' : '▶ Walk me there'}</button>}
+                <button onClick={() => api.current?.clearNav()} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">{nav.arrived ? 'Done' : 'End'}</button>
+              </div>
+            </div>)}
 
           {sunOpen && sun && sp && (
             <div id="sun-panel" className="absolute left-3 top-14 w-[min(22rem,calc(100%-1.5rem))] rounded-2xl bg-white p-4 text-slate-800 shadow-xl" role="group" aria-label="Sun and time of day">

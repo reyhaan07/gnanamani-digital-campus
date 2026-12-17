@@ -139,3 +139,18 @@ test('Esri World Imagery ground: free ArcGIS key, tiles and attribution (service
   expect(calls.every(c => c.endsWith('?TEST-ESRI-KEY'))).toBe(true);                     // every request carries the key
   expect(calls.filter(c => c.includes('/tile/')).length).toBe(st.imagery.total);
 });
+
+test('directions: route on campus roads, game HUD, auto-walk to the destination', async ({ page }) => {
+  await page.goto('/campus-tour?quality=low');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 240_000 });
+  await page.getByRole('button', { name: '➤ Directions' }).click();
+  await page.locator('#nav-from').selectOption('gate');
+  await page.locator('#nav-to').selectOption('mt_hostel');
+  await page.getByRole('button', { name: 'Walk me there ▶' }).click();
+  const hud = page.getByTestId('nav-hud');
+  await expect(hud).toContainText('To Mother Teresa Hostel');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-mode', 'walk');
+  await expect(hud).toContainText('You have arrived!', { timeout: 180_000 });
+  await hud.getByRole('button', { name: 'Done' }).click();
+  await expect(hud).toHaveCount(0);
+});
