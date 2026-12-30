@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CampusApi, CampusQuality, ImageryStatus, InteriorRef, NavInfo, SunInfo } from '@/campus/engine';
+import type { CampusApi, CampusQuality, ImageryStatus, InteriorRef, NavInfo, PhotoInfo, SunInfo } from '@/campus/engine';
 import { compass, formatIST, istParts, istToDate } from '@/campus/geo';
 import type { Building, Department } from '@/lib/types';
 
@@ -38,6 +38,7 @@ export default function CampusViewer({ buildings, departments }: Props) {
   const [tilted, setTilted] = useState(true);
   const [imagery, setImagery] = useState<ImageryStatus | null>(null);
   const [nav, setNav] = useState<NavInfo | null>(null);
+  const [photo, setPhoto] = useState<PhotoInfo | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [dests, setDests] = useState<{ id: string; name: string }[]>([]);
   const [navTo, setNavTo] = useState('');
@@ -66,7 +67,7 @@ export default function CampusViewer({ buildings, departments }: Props) {
           onProgress: (p, m) => setProgress([p, m]),
           onSelect: (code, info) => setSelected(code && info ? { code, ...info } : null),
           onTour: setTour, onMode: setMode, onInterior: setInterior,
-          onSun: setSun, onHeading: setHeadingDeg, onImagery: setImagery, onNav: setNav,
+          onSun: setSun, onHeading: setHeadingDeg, onImagery: setImagery, onNav: setNav, onPhoto: p => setPhoto(p.phase === 'off' ? null : p),
         });
         if (disposed) { local.dispose(); return; }
         api.current = local; setNames(local.names); setDests(local.destinations()); setSun(local.getSun()); setStatus('ready');
@@ -129,6 +130,7 @@ export default function CampusViewer({ buildings, departments }: Props) {
             <button onClick={() => { setSunOpen(o => !o); setNavOpen(false); }} aria-expanded={sunOpen} aria-controls="sun-panel" className={`${chip} ${sun?.live ? 'bg-black/45 hover:bg-black/65' : 'bg-gold-500 text-navy-950'}`} title="Sun position for a date and time">☀ {sunLabel}</button>
             {mode === 'tour' ? <button onClick={() => api.current?.stopTour()} className={`${chip} bg-red-600`}>Stop tour</button>
               : <button onClick={() => api.current?.startTour()} className={`${chip} bg-gold-500 text-navy-950`}>▶ Guided tour</button>}
+            {quality === 'high' && <button data-testid="photo-mode" onClick={() => api.current?.photoMode(!photo)} className={`${chip} bg-black/45 hover:bg-black/65`} title="Path-trace this view (slow; hold the camera still)">{photo ? '✕ Exit photo mode' : '📷 Photo mode'}</button>}
             <button onClick={() => setQuality(q => (q === 'high' ? 'low' : 'high'))} className={`${chip} bg-black/45 hover:bg-black/65`} title="Switch rendering quality">Quality: {quality}</button>
           </div>
 
@@ -216,6 +218,13 @@ export default function CampusViewer({ buildings, departments }: Props) {
             {street ? 'Drag to look around · click the ground to walk there · W A S D / arrow keys to move · Shift to run'
               : 'Drag to move · right-drag or Ctrl + drag to rotate and tilt · scroll to zoom · double-click to zoom in · click a building for details'}
           </p>
+
+          {photo && (
+            <div data-testid="photo-hud" className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 rounded-xl bg-black/60 px-5 py-3 text-center text-sm" aria-live="polite">
+              <p className="text-[11px] uppercase tracking-widest text-gold-400">Photo mode · path tracing</p>
+              <p>{photo.phase === 'building' ? 'Preparing the scene…' : photo.phase === 'error' ? `Not available on this device (${photo.message})` : `${photo.samples ?? 0} / ${photo.max ?? 0} samples${photo.phase === 'done' ? ' · done' : ''}`}</p>
+              <p className="text-xs text-slate-300">Hold still. Moving the camera ends photo mode.</p>
+            </div>)}
 
           {tour && (
             <div className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 rounded-xl bg-black/60 px-5 py-3 text-center" aria-live="polite">

@@ -31,3 +31,6 @@ Each building is created through `addBuilding(id, …)` in `engine.js`, keyed by
 
 ## Navigation
 Map mode uses three's `MapControls` (pan with left drag, rotate/tilt with right drag or Ctrl/Shift + drag, zoom to cursor, arrow keys when the canvas has focus) plus compass, 2D/3D and zoom buttons. Street level drops the camera to 1.7 m at the centre of the view; drag to look, click the ground to walk there, W A S D to move.
+
+## Realism layer (`src/campus/realism.js`)
+Soft PCSS shadows, sky-derived PMREM environment, pond water with reflections, procedural detail normals, particles, god-ray pass and colour-grade pass (composer: N8AO → god rays → Output → grade on settled frames; RenderPass → Output → grade while moving), and an on-demand path-traced photo mode. All procedural: no downloaded HDRI or textures.

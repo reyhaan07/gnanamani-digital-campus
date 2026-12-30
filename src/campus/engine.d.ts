@@ -3,7 +3,10 @@ export type InteriorRef = { id: string; name: string };
 export type SunInfo = { date: Date; live: boolean; azimuth: number; elevation: number };
 export type ImageryStatus = { status: 'loading' | 'ready' | 'error'; provider: 'google' | 'esri'; attribution?: string; message?: string; tiles?: number };
 export type NavInfo = { to: string; id: string; total: number; remaining: number; eta: number; turn: { dir: 'left' | 'right'; sharp: boolean; in: number } | null; auto: boolean; arrived: boolean; walking: boolean; elapsed: number };
+export type PhotoInfo = { phase: 'building' | 'tracing' | 'done' | 'off' | 'error'; samples?: number; max?: number; value?: number; triangles?: number; message?: string };
 export type CampusApi = {
+  photoMode(on: boolean | number): Promise<boolean>;
+  realism(): { quality: CampusQuality; softShadows: boolean; skyEnvironment: boolean; water: number; particles: boolean; godRays: boolean; grade: boolean; photo: number | null };
   navigate(to: string, from?: string): { name: string; length: number } | null;
   navWalk(on: boolean): void;
   clearNav(): void;
@@ -61,4 +64,5 @@ export function createCampus(container: HTMLElement, opts?: {
   onHeading?: (deg: number) => void;
   onImagery?: (s: ImageryStatus) => void;
   onNav?: (n: NavInfo | null) => void;
+  onPhoto?: (p: PhotoInfo) => void;
 }): Promise<CampusApi>;

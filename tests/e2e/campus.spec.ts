@@ -154,3 +154,24 @@ test('directions: route on campus roads, game HUD, auto-walk to the destination'
   await hud.getByRole('button', { name: 'Done' }).click();
   await expect(hud).toHaveCount(0);
 });
+
+test('realism (high quality): soft shadows, sky environment, water, particles, grade, still view stays idle, photo mode', async ({ page }) => {
+  test.setTimeout(600_000);
+  await page.goto('/campus-tour?quality=high');
+  await expect(page.getByTestId('campus-viewer')).toHaveAttribute('data-status', 'ready', { timeout: 400_000 });
+  await page.evaluate(() => (window as any).__campus.setSunTime('2026-12-30T15:00:00+05:30'));
+  const r = await page.evaluate(() => (window as any).__campus.realism());
+  expect(r).toMatchObject({ quality: 'high', softShadows: true, skyEnvironment: true, water: 2, particles: true, grade: true, photo: null });
+  await page.waitForTimeout(3000);
+  const f0 = await page.evaluate(() => (window as any).__campus.stats().frames);
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => (window as any).__campus.stats().frames)).toBe(f0);   // still view: no frames
+  await page.evaluate(() => (window as any).__campus.setCamera(-60, 30, -70, 10, 0, -10));
+  await page.waitForTimeout(2000);
+  await page.getByTestId('photo-mode').click();
+  await expect(page.getByTestId('photo-hud')).toContainText('samples', { timeout: 120_000 });
+  await expect.poll(() => page.evaluate(() => (window as any).__campus.realism().photo), { timeout: 120_000 }).toBeGreaterThan(1);
+  await page.getByRole('button', { name: '✕ Exit photo mode' }).click();
+  await expect(page.getByTestId('photo-hud')).toHaveCount(0, { timeout: 90_000 });   // software GL: one sample can take seconds
+  expect(await page.evaluate(() => (window as any).__campus.realism().photo)).toBeNull();
+});

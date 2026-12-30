@@ -41,3 +41,15 @@ _Last updated: 17 Dec 2026_
 - Approved fees, intake, eligibility, admission dates, scholarships, brochure
 - Faculty profiles with consent; highest/average package; department-wise placements
 - Admissions phone, email, WhatsApp number
+
+## Realism pass (30 Dec 2026) — implemented and tested
+High quality only unless noted. Verified: tsc clean, vitest 29/29, Playwright 19/19 (new realism test + directions test).
+- Soft shadows: PCSS-style contact-hardening filter patched into three's PCF-soft shadow chunk (sun 0.53°, exaggerated ×3).
+- Environment map / "HDRI sky": generated from the live, sun-driven sky (PMREM, both qualities). Not a photographed HDRI: a photo would fix the sun in one place.
+- Water shader + planar reflections: three Water (mirror render) on the two ponds north of the hostels; positions/sizes approximate from imagery. Ripples move while the camera moves (render-on-demand keeps idle at 0 frames).
+- Textures / normal maps: existing facade PBR maps plus a procedural detail normal map on materials that had none.
+- Ambient occlusion: N8AO on the settled frame (existing).
+- Particles: sunlit dust by day, fireflies at night (illustrative, not observed).
+- Volumetric light: screen-space light shafts from an occlusion mask, settled frame only, when the sun is low and in view.
+- Colour grade: saturation/contrast/warmth/vignette pass after tone mapping, tuned by time of day.
+- Path tracing: "📷 Photo mode" (three-gpu-pathtracer 0.0.23) progressively path-traces the campus core around the view; any camera move ends it. Slow on integrated GPUs; not real-time. Sky in photo mode is a gradient from the live sky colours.

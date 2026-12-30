@@ -6,17 +6,20 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { sunPosition, sunVector, istParts, istToDate } from './geo.js';
 import { FAR, tilePattern, pointInPoly, distToPolyline, ribbon, ROAD_W, roadGeometries, osmBuildingGeometry, fieldCells, paintFar, villageHouses, contextLabels } from './context.js';
 import { N8AOPass } from 'n8ao';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { patchSoftShadows, noiseNormalMap, addDetailNormals, skyEnvironment, makeWater, makeParticles, GodRaysPass, makeGradePass, startPathTracer } from './realism.js';
 
 export async function createCampus(container, opts = {}) {
 let W = Math.max(320, container.clientWidth || 800), H = Math.max(240, container.clientHeight || 450);
 const Q = { high: opts.quality !== 'low' };
+if (Q.high) patchSoftShadows(1700, 690);   // contact-hardening sun shadows (shadow camera depth 700–2400 m, 690 m wide)
+const RZ = { env: null, water: null, parts: null, rays: null, grade: null, photo: null, el: 0, day: 1, sunCol: new THREE.Color(), lastWater: 0 };
 const G = {};
 let dirty = 3, refined = false, lastChange = 0, frames = 0;   // render-on-demand state (see frame loop)
 const __t0=performance.now(), __T={}; const T=k=>{__T[k]=Math.round(performance.now()-__t0);};
@@ -796,6 +799,11 @@ function applySun(az,el){
   glowMat.opacity=1-smooth(-5,3,el);
   const em=2.6*(1-smooth(-5,7,el));for(const mm of nightMats)mm.emissiveIntensity=em;
   if(G.gsat)G.gsat.setDaylight(day);
+  RZ.el=el;RZ.day=day;RZ.sunCol.copy(sun.color).multiplyScalar(el>-1.5?1:0);
+  if(RZ.env){sky.position.set(0,0,0);scene.environment=RZ.env.update(day);scene.environmentIntensity=0.08+0.62*day;}
+  RZ.water?.setSun(el>-1.5?sv:moonDir,_c2.copy(sun.color).multiplyScalar(el>-1.5?1:0.25));
+  RZ.parts?.set(day,night,renderer.getPixelRatio());
+  if(RZ.grade){const u=RZ.grade.uniforms;u.warm.value=warm*day;u.sat.value=1.04+0.06*day;u.contrast.value=1.04;u.lift.value.setRGB(0.004,0.006,0.014).multiplyScalar(1-day);u.vignette.value=0.2+0.1*(1-day);}
   return dir;
 }
 const SD=new THREE.Vector3(0.52,0.72,0.58).normalize();   // fixed sun for the illustrative interiors
@@ -831,14 +839,21 @@ T('pbr+lighting');
 report(0.85, 'Lighting');
 // ---------- post ----------
 // neutral environment generated in code: no download, and no colour cast on the white plaster (the old park HDRI tinted it violet)
-const pmrem=new THREE.PMREMGenerator(renderer);const roomEnv=new RoomEnvironment();scene.environment=pmrem.fromScene(roomEnv,0.04).texture;roomEnv.dispose?.();
+const pmrem=new THREE.PMREMGenerator(renderer);
+// environment map generated from the live sky (sun-driven), so reflections and ambient light follow the time of day
+RZ.env=skyEnvironment(renderer,sky.material);
 const envTex=new THREE.Color(0xd3dde4);   // interiors: pale overcast sky seen through the windows
 T('env-exr+pmrem');
 const rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});
 const composer=new EffectComposer(renderer,rt);
 const ao=new N8AOPass(scene,camera,W,H);Object.assign(ao.configuration,{aoRadius:3,distanceFalloff:1.0,intensity:2.2,halfRes:false,aoSamples:16,denoiseSamples:8,gammaCorrection:false});
 composer.addPass(ao);
-composer.addPass(new OutputPass());
+RZ.rays=new GodRaysPass(renderer,scene,camera,[sky]);RZ.rays.setSize(W,H);composer.addPass(RZ.rays);
+const outPass=new OutputPass();composer.addPass(outPass);
+RZ.grade=makeGradePass();composer.addPass(RZ.grade);
+// moving frames on high quality: same tone mapping and grade, without the AO / light-shaft passes
+const moveComposer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4}));
+moveComposer.addPass(new RenderPass(scene,camera));moveComposer.addPass(new OutputPass());moveComposer.addPass(RZ.grade);
 
 // ================= INTERIORS (illustrative) =================
 const IS={}, BUILD={};     // interior scenes, built on first entry (keeps start-up fast)
@@ -1051,6 +1066,13 @@ function mergeStatic(root, skipTagged) {
 }
 for (const gs of Object.values(groupsByCode)) for (const g of gs) mergeStatic(g, false);
 mergeStatic(scene, true);
+if (Q.high) {
+  // reflective water on the two ponds north of the hostels (positions approximate, from imagery)
+  RZ.water = makeWater(scene, [[33, -272, 22, 12], [106, -287, 30, 18]], Q);
+  RZ.parts = makeParticles(scene);
+  RZ.rays.hide = [sky, ...RZ.water.meshes, RZ.parts.points];
+  addDetailNormals(scene, noiseNormalMap(256, { base: 16, octaves: 3, strength: 1.2, seed: 11, repeat: 2 }), 0.18);
+}
 T('merge');
 const pickables = Object.values(groupsByCode).flat();
 const boxOf = code => { const b = new THREE.Box3(); for (const g of groupsByCode[code] || []) b.expandByObject(g); return b; };
@@ -1195,7 +1217,7 @@ function zoom(f) { if (state.mode !== 'orbit') return; const t = controls.target
 // ---- resize ----
 const ro = new ResizeObserver(() => {
   W = Math.max(320, container.clientWidth); H = Math.max(240, container.clientHeight);
-  renderer.setSize(W, H, false); composer.setSize(W, H); ao.setSize?.(W, H);
+  renderer.setSize(W, H, false); composer.setSize(W, H); moveComposer.setSize(W, H); ao.setSize?.(W, H); RZ.rays.setSize(W, H); if (RZ.photo) stopPhoto();
   camera.aspect = W / H; if (!state.interior) camera.fov = fovFor(); camera.updateProjectionMatrix(); invalidate();
 });
 ro.observe(container);
@@ -1426,18 +1448,41 @@ function step() {
     fwd.set(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw)); controls.target.copy(camera.position).addScaledVector(fwd, 20);
   }
   if (sunState.live && performance.now() - lastSunCheck > 60000) { lastSunCheck = performance.now(); const p = sunPosition(new Date()); if (Math.abs(p.elevation - sunState.el) > 0.2 || Math.abs(p.azimuth - sunState.az) > 0.2) setSunTime(null); }
+  if (RZ.photo) { if (moving) stopPhoto(); else { photoStep(); return; } }
   if (moving) invalidate();
   if (dirty > 0) {
     if (!state.interior) sky.position.copy(camera.position);
-    renderer.render(state.activeScene, camera); dirty--; frames++;
+    RZ.water?.tick(t); RZ.parts?.tick(t);
+    if (Q.high && !state.interior) moveComposer.render(); else renderer.render(state.activeScene, camera);
+    dirty--; frames++;
     updateLabels();
     const hd = heading(); if (Math.abs(hd - lastHeading) > 0.5) { lastHeading = hd; emit('onHeading', hd); }
   } else if (!refined && performance.now() - lastChange > 250) {
-    if (Q.high) { ao.configuration.aoRadius = state.interior ? 0.9 : THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.03, 1.5, 8); composer.render(); frames++; }
+    if (Q.high) { ao.configuration.aoRadius = state.interior ? 0.9 : THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.03, 1.5, 8);
+      RZ.rays.enabled = !state.interior && RZ.rays.aim(_sunW.copy(camera.position).addScaledVector(sun.position.clone().sub(sun.target.position).normalize(), 4000), RZ.sunCol, RZ.el);
+      composer.render(); frames++; }
     refined = true; occTick = -1; updateLabels();          // settled view: refresh label occlusion for every label
   }
 }
 function loop() { raf = requestAnimationFrame(loop); step(); }
+// ---- photo mode: progressive path tracing of the campus core around the view target ----
+const _sunW = new THREE.Vector3();
+let photoBusy = false;
+async function startPhoto(maxSamples = 256) {
+  if (RZ.photo || photoBusy || state.interior) return false; photoBusy = true;
+  emit('onPhoto', { phase: 'building', samples: 0 });
+  try {
+    const NEARM = new THREE.Mesh(new THREE.PlaneGeometry(NEAR.size, NEAR.size), new THREE.MeshStandardMaterial({ map: groundU.nearMap.value, roughness: 1 }));
+    NEARM.rotation.x = -Math.PI / 2; NEARM.position.set(NEAR.x0 + NEAR.size / 2, -0.02, NEAR.z0 + NEAR.size / 2); NEARM.updateMatrixWorld();
+    const pt = await startPathTracer({ renderer, scene, camera, centre: controls.target.clone(), radius: Math.min(700, 120 + camera.position.distanceTo(controls.target) * 1.2), extra: [NEARM], skyTop: skyU.top.value, skyHorizon: skyU.hor.value, onProgress: p => emit('onPhoto', { phase: 'building', value: p.value }) });
+    RZ.photo = { pt, max: maxSamples, extra: NEARM, samples: 0 }; emit('onPhoto', { phase: 'tracing', samples: 0, max: maxSamples, triangles: pt.tris });
+  } catch (e) { console.warn('Path tracer unavailable:', e); emit('onPhoto', { phase: 'error', message: String(e && e.message || e) }); }
+  photoBusy = false; return !!RZ.photo;
+}
+function photoStep() { const p = RZ.photo; if (p.samples >= p.max) return; p.samples = Math.floor(p.pt.sample()); frames++;
+  if (p.samples % 4 === 0 || p.samples >= p.max) emit('onPhoto', { phase: p.samples >= p.max ? 'done' : 'tracing', samples: p.samples, max: p.max }); }
+function stopPhoto() { if (!RZ.photo) return; const p = RZ.photo; RZ.photo = null; emit('onPhoto', { phase: 'off' }); invalidate();
+  try { p.pt.dispose(); p.extra.geometry.dispose(); p.extra.material.dispose(); } catch (e) { console.warn('photo mode cleanup:', e); } }
 T('controls');
 setSunTime(opts.sunTime ? new Date(opts.sunTime) : null);
 try { await renderer.compileAsync(scene, camera); } catch (e) {}
@@ -1461,6 +1506,9 @@ return {
   streetView: (x, z, yaw) => streetView(x, z, yaw), exitStreet, resetNorth, setTilt, heading, zoom,
   /** sun for a moment (Date or ISO string) at the campus; null = follow the real clock */
   setSunTime: d => setSunTime(d ? new Date(d) : null),
+  /** photo mode: path-trace the current view progressively (high quality); any camera move ends it */
+  photoMode: on => (on ? startPhoto(typeof on === 'number' ? on : 256) : (stopPhoto(), Promise.resolve(false))),
+  realism: () => ({ quality: Q.high ? 'high' : 'low', softShadows: Q.high, skyEnvironment: !!RZ.env, water: RZ.water ? RZ.water.meshes.length : 0, particles: !!RZ.parts, godRays: !!(RZ.rays && RZ.rays.uniforms.strength.value > 0.001), grade: Q.high, photo: RZ.photo ? RZ.photo.samples : null }),
   getSun: () => ({ date: sunState.date, live: sunState.live, azimuth: sunState.az, elevation: sunState.el }),
   setLabels: on => { labelsOn = !!on; updateLabels(); },
   /** keep map labels clear of overlaid UI at the top (px) */
@@ -1479,7 +1527,7 @@ return {
     window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
     el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('dblclick', dbl);
     controls.stopListenToKeyEvents?.(); lblLayer.remove(); G.gsat?.dispose?.();
-    composer.dispose?.(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
+    stopPhoto(); RZ.water?.dispose(); RZ.parts?.dispose(); RZ.env?.dispose(); RZ.rays?.dispose(); composer.dispose?.(); moveComposer.dispose?.(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
   },
 };
 }
