@@ -6,6 +6,8 @@ export type NavInfo = { to: string; id: string; total: number; remaining: number
 export type PhotoInfo = { phase: 'building' | 'tracing' | 'done' | 'off' | 'error'; samples?: number; max?: number; value?: number; triangles?: number; message?: string };
 export type CampusApi = {
   photoMode(on: boolean | number): Promise<boolean>;
+  setPeople(on: boolean): void;
+  life(): { status?: string; students: number; people: boolean; buses?: number; cars?: number; suvs?: number; twoWheelers?: number; bicycles?: number; streetlights?: number; reconstruction: boolean };
   realism(): { quality: CampusQuality; softShadows: boolean; skyEnvironment: boolean; water: number; particles: boolean; godRays: boolean; grade: boolean; photo: number | null };
   navigate(to: string, from?: string): { name: string; length: number } | null;
   navWalk(on: boolean): void;

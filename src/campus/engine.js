@@ -13,6 +13,7 @@ import { sunPosition, sunVector, istParts, istToDate } from './geo.js';
 import { FAR, tilePattern, pointInPoly, distToPolyline, ribbon, ROAD_W, roadGeometries, osmBuildingGeometry, fieldCells, paintFar, villageHouses, contextLabels } from './context.js';
 import { N8AOPass } from 'n8ao';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { addCampusLife, addReconstruction } from './assets.js';
 import { patchSoftShadows, noiseNormalMap, addDetailNormals, skyEnvironment, makeWater, makeParticles, GodRaysPass, makeGradePass, startPathTracer } from './realism.js';
 
 export async function createCampus(container, opts = {}) {
@@ -598,8 +599,7 @@ function busGeo(){const a=new THREE.BoxGeometry(11,1.5,2.5);a.translate(0,1.25,0
   return mergeGeometries([col(a,'#f2b705'),col(b,'#1d2a33'),col(c,'#f4f4f0'),col(mergeGeometries(wl),'#161616')]);}
 const vmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.35,metalness:0.25});
 const BG=busGeo();
-{const list=[];for(let r=0;r<2;r++)for(let c=0;c<6;c++)list.push([-104+r*15,-184+c*4.3]);const im=new THREE.InstancedMesh(BG,vmat,list.length);const m=new THREE.Matrix4();
-  list.forEach(([x,z],i)=>{m.makeRotationY(0);m.setPosition(x,0.1,z);im.setMatrixAt(i,m);});im.castShadow=im.receiveShadow=true;scene.add(im);}
+// college buses: built in assets.js (branded, same 2×6 layout in the frontage parking)
 const movers=[];   // (animated buses removed: the model is static)
 const traffic=[];  // (moving highway traffic removed)
 
@@ -1073,6 +1073,10 @@ if (Q.high) {
   RZ.rays.hide = [sky, ...RZ.water.meshes, RZ.parts.points];
   addDetailNormals(scene, noiseNormalMap(256, { base: 16, octaves: 3, strength: 1.2, seed: 11, repeat: 2 }), 0.18);
 }
+const getJSON = u => fetch(u, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+const [placements, twinCfg] = await Promise.all([getJSON('/campus/placements.json'), getJSON('/campus/twin.json')]);
+RZ.life = await addCampusLife({ scene, croads: CROADS, high: Q.high, nightMats, placements });
+if (twinCfg?.url) addReconstruction({ scene, renderer, twin: twinCfg }).then(r => { RZ.twin = r; invalidate(); }).catch(e => console.warn('Reconstruction unavailable:', e));
 T('merge');
 const pickables = Object.values(groupsByCode).flat();
 const boxOf = code => { const b = new THREE.Box3(); for (const g of groupsByCode[code] || []) b.expandByObject(g); return b; };
@@ -1449,6 +1453,7 @@ function step() {
   }
   if (sunState.live && performance.now() - lastSunCheck > 60000) { lastSunCheck = performance.now(); const p = sunPosition(new Date()); if (Math.abs(p.elevation - sunState.el) > 0.2 || Math.abs(p.azimuth - sunState.az) > 0.2) setSunTime(null); }
   if (RZ.photo) { if (moving) stopPhoto(); else { photoStep(); return; } }
+  if (RZ.life?.people && !state.interior && performance.now() - RZ.lastWater > 66 && camera.position.distanceTo(SH_C) < 900) { RZ.lastWater = performance.now(); RZ.life.tick(t, 0.066); dirty = Math.max(dirty, 1); }
   if (moving) invalidate();
   if (dirty > 0) {
     if (!state.interior) sky.position.copy(camera.position);
@@ -1508,6 +1513,9 @@ return {
   setSunTime: d => setSunTime(d ? new Date(d) : null),
   /** photo mode: path-trace the current view progressively (high quality); any camera move ends it */
   photoMode: on => (on ? startPhoto(typeof on === 'number' ? on : 256) : (stopPhoto(), Promise.resolve(false))),
+  /** walking students on/off (high quality only) */
+  setPeople: on => { RZ.life?.setPeople(on); invalidate(); },
+  life: () => ({ status: RZ.life?.placementsStatus, students: RZ.life?.studentCount || 0, people: !!RZ.life?.people, ...(RZ.life?.vehicles || {}), reconstruction: !!RZ.twin }),
   realism: () => ({ quality: Q.high ? 'high' : 'low', softShadows: Q.high, skyEnvironment: !!RZ.env, water: RZ.water ? RZ.water.meshes.length : 0, particles: !!RZ.parts, godRays: !!(RZ.rays && RZ.rays.uniforms.strength.value > 0.001), grade: Q.high, photo: RZ.photo ? RZ.photo.samples : null }),
   getSun: () => ({ date: sunState.date, live: sunState.live, azimuth: sunState.az, elevation: sunState.el }),
   setLabels: on => { labelsOn = !!on; updateLabels(); },
@@ -1527,7 +1535,7 @@ return {
     window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
     el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('dblclick', dbl);
     controls.stopListenToKeyEvents?.(); lblLayer.remove(); G.gsat?.dispose?.();
-    stopPhoto(); RZ.water?.dispose(); RZ.parts?.dispose(); RZ.env?.dispose(); RZ.rays?.dispose(); composer.dispose?.(); moveComposer.dispose?.(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
+    stopPhoto(); RZ.life?.dispose(); RZ.twin?.dispose(); RZ.water?.dispose(); RZ.parts?.dispose(); RZ.env?.dispose(); RZ.rays?.dispose(); composer.dispose?.(); moveComposer.dispose?.(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); el.remove();
   },
 };
 }

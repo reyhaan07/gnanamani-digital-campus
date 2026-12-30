@@ -162,6 +162,9 @@ test('realism (high quality): soft shadows, sky environment, water, particles, g
   await page.evaluate(() => (window as any).__campus.setSunTime('2026-12-30T15:00:00+05:30'));
   const r = await page.evaluate(() => (window as any).__campus.realism());
   expect(r).toMatchObject({ quality: 'high', softShadows: true, skyEnvironment: true, water: 2, particles: true, grade: true, photo: null });
+  const life = await page.evaluate(() => (window as any).__campus.life());
+  expect(life.buses).toBe(12); expect(life.students).toBeGreaterThan(100); expect(life.streetlights).toBeGreaterThan(20); expect(life.twoWheelers).toBeGreaterThan(5);
+  await page.evaluate(() => (window as any).__campus.setPeople(false));   // walking students animate; idle check without them
   await page.waitForTimeout(3000);
   const f0 = await page.evaluate(() => (window as any).__campus.stats().frames);
   await page.waitForTimeout(3000);

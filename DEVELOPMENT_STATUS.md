@@ -53,3 +53,8 @@ High quality only unless noted. Verified: tsc clean, vitest 29/29, Playwright 19
 - Volumetric light: screen-space light shafts from an occlusion mask, settled frame only, when the sun is low and in view.
 - Colour grade: saturation/contrast/warmth/vignette pass after tone mapping, tuned by time of day.
 - Path tracing: "📷 Photo mode" (three-gpu-pathtracer 0.0.23) progressively path-traces the campus core around the view; any camera move ends it. Slow on integrated GPUs; not real-time. Sky in photo mode is a gradient from the live sky colours.
+
+## Digital-twin groundwork (30 Dec 2026) — implemented and tested (Playwright 19/19)
+- `src/campus/assets.js`: 12 branded college buses (≈11 × 2.55 × 3.25 m, tyres, mirrors, lamps, glass; text "GNANAMANI COLLEGE OF TECHNOLOGY"; yellow livery is PENDING the college's bus photos; logo slot empty until the official file is supplied), SUVs, motorcycles, scooters, bicycles, 56 streetlights (lit at night), zebra crossings, parking bay lines, front-drive sidewalk, ~196 walking/standing students (high quality only; toggle `setPeople`).
+- Placements: `public/campus/placements.json` (admin-editable). Bus bay/parking = PENDING VERIFICATION (frontage parking from imagery) until the user marks them.
+- Photogrammetry / Gaussian splat: `public/campus/twin.json` {url, position, rotation, scale} loads a georeferenced .splat/.ply/.ksplat via @mkkellogg/gaussian-splats-3d. Loader tested with a synthetic file only; NO real reconstruction exists yet (needs the drone capture).
